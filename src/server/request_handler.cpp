@@ -31,6 +31,21 @@ quint64 positiveId(const QJsonValue& value, const char* field) {
     return id;
 }
 
+int pageLimit(const QJsonObject& data, int fallback) {
+    if (!data.contains(QStringLiteral("limit"))) return fallback;
+    const QJsonValue value = data.value(QStringLiteral("limit"));
+    if (!value.isDouble() || value.toDouble() != static_cast<double>(value.toInt()) ||
+        value.toInt() < 1 || value.toInt() > 100) {
+        throw business::InputError("limit must be an integer from 1 to 100");
+    }
+    return value.toInt();
+}
+
+std::optional<quint64> beforeId(const QJsonObject& data) {
+    if (!data.contains(QStringLiteral("before_id"))) return std::nullopt;
+    return positiveId(data.value(QStringLiteral("before_id")), "before_id");
+}
+
 }  // namespace
 
 QJsonObject handleRequest(const QJsonObject& request) {
@@ -50,7 +65,8 @@ QJsonObject handleRequest(const QJsonObject& request) {
     const QString op = request.value(QStringLiteral("op")).toString();
     const QJsonObject data = request.value(QStringLiteral("data")).toObject();
     if (op != QStringLiteral("create_notice") && op != QStringLiteral("get_notice") &&
-        op != QStringLiteral("cancel_notice") && op != QStringLiteral("list_inbox")) {
+        op != QStringLiteral("cancel_notice") && op != QStringLiteral("list_inbox") &&
+        op != QStringLiteral("list_notices") && op != QStringLiteral("run_due")) {
         return failure(requestId, QStringLiteral("UNKNOWN_OP"), QStringLiteral("unknown operation"));
     }
 
@@ -74,19 +90,25 @@ QJsonObject handleRequest(const QJsonObject& request) {
             return success(requestId, op == QStringLiteral("get_notice")
                                           ? repository.get(id) : repository.cancel(id));
         }
-        const quint64 playerId = positiveId(data.value(QStringLiteral("player_id")), "player_id");
-        int limit = 100;
-        if (data.contains(QStringLiteral("limit"))) {
-            const QJsonValue value = data.value(QStringLiteral("limit"));
-            if (!value.isDouble() || value.toDouble() != static_cast<double>(value.toInt()) ||
-                value.toInt() < 1 || value.toInt() > 100) {
-                throw business::InputError("limit must be an integer from 1 to 100");
-            }
-            limit = value.toInt();
+        if (op == QStringLiteral("list_notices")) {
+            const int limit = pageLimit(data, 50);
+            const auto cursor = beforeId(data);
+            db::Connection connection;
+            business::Repository repository(connection);
+            return success(requestId, repository.listNotices(limit, cursor));
         }
+        if (op == QStringLiteral("run_due")) {
+            const int limit = pageLimit(data, 50);
+            db::Connection connection;
+            business::Repository repository(connection);
+            return success(requestId, repository.runDue(limit));
+        }
+        const quint64 playerId = positiveId(data.value(QStringLiteral("player_id")), "player_id");
+        const int limit = pageLimit(data, 100);
+        const auto cursor = beforeId(data);
         db::Connection connection;
         business::Repository repository(connection);
-        return success(requestId, {{QStringLiteral("messages"), repository.inbox(playerId, limit)}});
+        return success(requestId, repository.inboxPage(playerId, limit, cursor));
     } catch (const business::BusinessError& error) {
         return failure(requestId,
                        QString::fromUtf8(error.code().data(), static_cast<int>(error.code().size())),

@@ -26,8 +26,11 @@ public:
 
     QJsonObject create(const CreateNoticeInput& input);
     QJsonObject get(quint64 noticeId);
+    QJsonObject listNotices(int limit = 50, std::optional<quint64> beforeId = std::nullopt);
     QJsonObject cancel(quint64 noticeId);
     QJsonArray inbox(quint64 playerId, int limit = 100);
+    QJsonObject inboxPage(quint64 playerId, int limit = 100,
+                          std::optional<quint64> beforeId = std::nullopt);
     QJsonObject runDue(int limit = 50);
 
 private:

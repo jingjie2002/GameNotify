@@ -2,7 +2,7 @@
 
 GameNotify 是一个用于学习 C++ 游戏服务端开发的定时通知项目。当前正在按阶段建设，完整业务边界见 [项目规格](docs/PROJECT-SPEC.md)。
 
-## 当前阶段：环境验证
+## 当前阶段：TCP 服务端与 Qt 桌面界面
 
 需要 Windows、Visual Studio 2022 C++ 工具链、CMake、Qt 5.15、MySQL C 客户端库和 Redis。当前本机 Qt 位于 `F:/Anaconda/Library`，MySQL 位于 `F:/mysql`；它们只是本机示例路径，构建时可覆盖。
 
@@ -27,12 +27,20 @@ build-ninja\gamenotify_env_smoke.exe --network-check
 
 `--network-check` 检查本机 Qt TCP 回环、Redis PING 与 MySQL 服务可达。若设置 `GAMENOTIFY_DB_USER`、`GAMENOTIFY_DB_PASSWORD`，还会执行真实的 MySQL `SELECT 1`；不设置时会明确输出未验证身份认证。不要把密码写入仓库、命令行或测试日志。
 
-本机的实际检查结果见 [阶段 0 验证记录](docs/STAGE-0-VALIDATION.md)。阶段 1 已交付 MySQL 业务 CLI；建表和运行方法见 [阶段 1 运行说明](docs/STAGE-1-SETUP.md)，真实数据库验收见 [阶段 1 验证记录](docs/STAGE-1-VALIDATION.md)。Qt/TCP 桌面客户端将在后续阶段接入。
+本机的实际检查结果见 [阶段 0 验证记录](docs/STAGE-0-VALIDATION.md)。阶段 1 已交付 MySQL 业务 CLI；建表和运行方法见 [阶段 1 运行说明](docs/STAGE-1-SETUP.md)，真实数据库验收见 [阶段 1 验证记录](docs/STAGE-1-VALIDATION.md)。
 
-阶段 2 的 TCP 服务端首批已经可运行。完成上述构建并配置 `local-config/db.json` 后，可在 PowerShell 中手动启动：
+阶段 2 的 TCP 服务端和 Qt 桌面界面已经可运行。完成上述构建并配置 `local-config/db.json` 后，在第一个 PowerShell 窗口启动服务端：
 
 ```powershell
 .\scripts\run-server.ps1
 ```
 
-服务端默认仅监听 `127.0.0.1:45832`，可向脚本传入自定义端口。独立运行集成测试时执行 `python tests\stage2-server-integration.py`；它会另起临时服务端，在专用数据库中写入并取消测试任务。请求格式与已验证边界见 [阶段 2 TCP 协议](docs/STAGE-2-PROTOCOL.md)和[阶段 2 服务端验证记录](docs/STAGE-2-VALIDATION.md)。Qt 桌面操作界面是阶段 2 的下一批成果。
+在第二个 PowerShell 窗口启动界面：
+
+```powershell
+.\scripts\run-desktop.ps1
+```
+
+服务端默认仅监听 `127.0.0.1:45832`；两个脚本都可传入相同的 `-Port` 自定义端口。桌面端连接后从 MySQL 加载任务列表，可创建、查询、取消通知，手动处理到期任务，再在“玩家信箱”页查看投递结果。创建请求的 ID 会在成功后更新；若响应丢失，重试同一次创建时保留原 ID。
+
+独立运行集成测试时执行 `python tests\stage2-server-integration.py`；它会另起临时服务端，在专用数据库中写入测试任务和站内信。请求格式与已验证边界见 [阶段 2 TCP 协议](docs/STAGE-2-PROTOCOL.md)和[阶段 2 验证记录](docs/STAGE-2-VALIDATION.md)。后台自动到期调度、并发恢复和 Redis 属后续阶段。

@@ -1,4 +1,4 @@
-# 阶段 2 TCP 协议（服务端首批）
+# 阶段 2 TCP 协议
 
 服务端默认监听 `127.0.0.1:45832`。每条消息为 4 字节无符号大端长度头，后面紧跟该长度的 UTF-8 JSON 对象；长度不包含头本身。载荷为 1 字节至 1 MiB，未解析的连接缓冲区最多 2 MiB。零长度、超长帧及无效 JSON 返回 `PROTOCOL_ERROR`，随后关闭连接；空闲 60 秒的连接会关闭。普通业务错误以响应返回，连接可继续使用。
 
@@ -15,7 +15,11 @@
 | `create_notice` | `title`、`body`、`execute_at`（`YYYY-MM-DDTHH:mm:ss.mmmZ`）、`player_ids`（玩家 ID 数组） | 任务详情，含 `id`、`status`、`duplicate_request` |
 | `get_notice` | `notice_id` | 任务详情 |
 | `cancel_notice` | `notice_id` | 取消后的任务详情 |
-| `list_inbox` | `player_id`、可选 `limit`（1—100，默认 100） | `messages` 数组 |
+| `list_notices` | 可选 `limit`（1—100，默认 50）、`before_id` | `notices`、`has_more`、`next_before_id` |
+| `list_inbox` | `player_id`、可选 `limit`（1—100，默认 100）、`before_id` | `messages`、`has_more`、`next_before_id` |
+| `run_due` | 可选 `limit`（1—100，默认 50） | 本次 `recovered`、`claimed`、`succeeded` 数量 |
+
+列表按数字 ID 降序排列。第一页不传 `before_id`；下一页把上一页的 `next_before_id` 原样传回。`before_id` 必须是正整数字符串，查询只返回 ID 小于该值的记录；没有下一页时 `has_more` 为 `false`，游标为 `null`。当前 `run_due` 是本地演示的手动触发入口；自动到期调度在后续阶段接入。
 
 成功响应包含 `request_id`、`ok: true`、`code: "OK"`、`data`；失败响应包含 `request_id`、`ok: false`、`code`、`message`。对于未能解析包络的协议错误，响应的 `request_id` 为空字符串。常见业务错误码包括 `INVALID_REQUEST`、`INVALID_INPUT`、`UNKNOWN_OP`、`NOT_FOUND`、`REQUEST_CONFLICT`、`UNKNOWN_PLAYER`、`ALREADY_EXECUTING`、`NOT_CANCELABLE`、`DATABASE_ERROR` 和 `SERVER_BUSY`。
 

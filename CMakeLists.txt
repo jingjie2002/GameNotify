@@ -63,6 +63,13 @@ add_executable(gamenotify_server
 )
 target_link_libraries(gamenotify_server PRIVATE gamenotify_repository gamenotify_protocol Qt5::Network)
 
+add_executable(gamenotify_desktop WIN32
+  src/desktop/main.cpp
+  src/desktop/desktop_window.cpp
+  src/desktop/desktop_window.h
+)
+target_link_libraries(gamenotify_desktop PRIVATE gamenotify_protocol Qt5::Network Qt5::Widgets)
+
 add_executable(gamenotify_env_smoke src/env_smoke.cpp)
 target_include_directories(gamenotify_env_smoke PRIVATE "${MYSQL_INCLUDE_DIR}")
 target_link_libraries(gamenotify_env_smoke PRIVATE
@@ -75,3 +82,10 @@ add_test(NAME protocol_frame COMMAND gamenotify_env_smoke --frame-check)
 add_executable(gamenotify_notice_input_test tests/notice_input_test.cpp)
 target_link_libraries(gamenotify_notice_input_test PRIVATE gamenotify_business)
 add_test(NAME notice_input COMMAND gamenotify_notice_input_test)
+
+add_executable(gamenotify_desktop_flow_test
+  tests/desktop_flow_test.cpp
+  src/desktop/desktop_window.cpp
+  src/desktop/desktop_window.h
+)
+target_link_libraries(gamenotify_desktop_flow_test PRIVATE gamenotify_protocol Qt5::Network Qt5::Widgets)

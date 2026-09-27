@@ -40,6 +40,13 @@ QJsonObject noticeJson(const db::Row& row) {
     };
 }
 
+const QByteArray kNoticeSelect =
+    "SELECT n.id,n.request_id,n.title,n.body,DATE_FORMAT(n.execute_at,'%Y-%m-%dT%H:%i:%s.%fZ'),"
+    "n.status,n.attempts,n.execution_version,"
+    "(SELECT COUNT(*) FROM notice_targets t WHERE t.notice_id=n.id),"
+    "DATE_FORMAT(n.created_at,'%Y-%m-%dT%H:%i:%s.%fZ'),COALESCE(n.last_error,'') "
+    "FROM notices n ";
+
 }  // namespace
 
 void Repository::addEvent(quint64 noticeId, const QByteArray& type, quint64 version,
@@ -100,13 +107,26 @@ QJsonObject Repository::create(const CreateNoticeInput& input) {
 
 QJsonObject Repository::get(quint64 noticeId) {
     const db::Rows rows = connection_.query(
-        "SELECT n.id,n.request_id,n.title,n.body,DATE_FORMAT(n.execute_at,'%Y-%m-%dT%H:%i:%s.%fZ'),"
-        "n.status,n.attempts,n.execution_version,"
-        "(SELECT COUNT(*) FROM notice_targets t WHERE t.notice_id=n.id),"
-        "DATE_FORMAT(n.created_at,'%Y-%m-%dT%H:%i:%s.%fZ'),COALESCE(n.last_error,'') "
-        "FROM notices n WHERE n.id=" + number(noticeId));
+        kNoticeSelect + "WHERE n.id=" + number(noticeId));
     if (rows.isEmpty()) throw BusinessError("NOT_FOUND", "notice not found");
     return noticeJson(rows.at(0));
+}
+
+QJsonObject Repository::listNotices(int limit, std::optional<quint64> beforeId) {
+    if (limit < 1 || limit > 100) throw BusinessError("INVALID_LIMIT", "notice limit must be 1..100");
+    QByteArray sql = kNoticeSelect;
+    if (beforeId) sql += "WHERE n.id<" + number(*beforeId) + ' ';
+    sql += "ORDER BY n.id DESC LIMIT " + QByteArray::number(limit + 1);
+    const db::Rows rows = connection_.query(sql);
+    QJsonArray notices;
+    const int count = rows.size() < limit ? rows.size() : limit;
+    for (int index = 0; index < count; ++index) {
+        notices.append(noticeJson(rows.at(index)));
+    }
+    const bool hasMore = rows.size() > limit;
+    return {{QStringLiteral("notices"), notices}, {QStringLiteral("has_more"), hasMore},
+            {QStringLiteral("next_before_id"), hasMore
+                ? QJsonValue(rows.at(limit - 1).at(0)) : QJsonValue(QJsonValue::Null)}};
 }
 
 QJsonObject Repository::cancel(quint64 noticeId) {
@@ -129,13 +149,22 @@ QJsonObject Repository::cancel(quint64 noticeId) {
 }
 
 QJsonArray Repository::inbox(quint64 playerId, int limit) {
+    return inboxPage(playerId, limit).value(QStringLiteral("messages")).toArray();
+}
+
+QJsonObject Repository::inboxPage(quint64 playerId, int limit,
+                                  std::optional<quint64> beforeId) {
     if (limit < 1 || limit > 100) throw BusinessError("INVALID_LIMIT", "inbox limit must be 1..100");
-    const db::Rows rows = connection_.query(
+    QByteArray sql =
         "SELECT id,notice_id,title,body,DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s.%fZ') "
-        "FROM inbox_messages WHERE player_id=" + number(playerId) +
-        " ORDER BY id DESC LIMIT " + QByteArray::number(limit));
+        "FROM inbox_messages WHERE player_id=" + number(playerId);
+    if (beforeId) sql += " AND id<" + number(*beforeId);
+    sql += " ORDER BY id DESC LIMIT " + QByteArray::number(limit + 1);
+    const db::Rows rows = connection_.query(sql);
     QJsonArray result;
-    for (const db::Row& row : rows) {
+    const int count = rows.size() < limit ? rows.size() : limit;
+    for (int index = 0; index < count; ++index) {
+        const db::Row& row = rows.at(index);
         result.append(QJsonObject{
             {QStringLiteral("id"), row.at(0)},
             {QStringLiteral("notice_id"), row.at(1)},
@@ -144,7 +173,10 @@ QJsonArray Repository::inbox(quint64 playerId, int limit) {
             {QStringLiteral("created_at_utc"), row.at(4)}
         });
     }
-    return result;
+    const bool hasMore = rows.size() > limit;
+    return {{QStringLiteral("messages"), result}, {QStringLiteral("has_more"), hasMore},
+            {QStringLiteral("next_before_id"), hasMore
+                ? QJsonValue(rows.at(limit - 1).at(0)) : QJsonValue(QJsonValue::Null)}};
 }
 
 int Repository::recoverExpired(int limit) {
