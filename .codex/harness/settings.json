@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "contextChars": 2200,
+  "taskLimit": 8,
+  "snapshotSlots": 5,
+  "stopPolicy": "remind",
+  "guardPolicy": "advisory",
+  "defaultExecution": "batched"
+}

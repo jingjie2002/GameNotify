@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "package": "codex-harness-template",
+  "version": "3.0.0",
+  "files": {
+    ".agents/skills/harness-maintenance/SKILL.md": "41195aaaba769e2429d5ad16ecfd4b9d2d4b481ac53bbb143e20be8fe5afdcd3",
+    ".agents/skills/harness-maintenance/agents/openai.yaml": "c0d2af6bc0e59d92b68f01630d79a0e5b55b9bf5f615a98b0930f4ae11f17bef",
+    ".agents/skills/harness-workflow/SKILL.md": "9ca37444d645589735aac76e7aa127fb1333ff2763f98977c6cf38bd543ba4af",
+    ".agents/skills/harness-workflow/agents/openai.yaml": "cbd312934fb37ca7d45d25ac7204e524d82ce19770c1ce49e4186e674e41c856",
+    ".agents/skills/harness-workflow/references/career.md": "770147604f06e4a38aa2603870989adb415c9ca56151d862b556a56c3356592a",
+    ".agents/skills/harness-workflow/references/development.md": "b628aa7e7d7210a69c4694d45c61ec18064971b52b354685fb1ff95351a74493",
+    ".agents/skills/harness-workflow/references/documents.md": "5fbe6b1f4f06aa3854a9d272e5a7e6b5680618924fcf888f1f365880f569a8fa",
+    ".agents/skills/harness-workflow/references/learning.md": "3413d8e2497f25d24bc20a428bf3291dea073341f39df0d6cef5aaebc4ce8199",
+    ".codex/config.toml": "d37497c3278121598a663564ab38b53f658969717f78decb661ddd11c66551ea",
+    ".codex/harness/.gitignore": "983b1cb766ef271e9da59ded7ec0e097a2d65342f90865b1bcd2114fa34c5394",
+    ".codex/harness/build.mjs": "3b7ef56800c2b0fdafba57e12579651b93f1c896637f90072db37129ad486f9a",
+    ".codex/harness/cli.mjs": "6830c0acc160dbb3fa78fbfe14a71fda71bf645037b58b40a4a92ef00131ac5f",
+    ".codex/harness/core.mjs": "cfdd57cc1f2958d401296b4e8e20924ec0f80c27b007a723db79912233211f47",
+    ".codex/harness/discover.mjs": "34ba324761b6135d2a2adc1403f3602cfea00f39eac46a9b86cd7ef6a8e5c804",
+    ".codex/harness/docs/DESIGN.md": "fc555923e07300e089c45242fa85bf8b34d1005a70d14ce7c5c1ceb84778b168",
+    ".codex/harness/docs/MIGRATION.md": "4a47dd9f989c4bf7b4afa34a6076802b7b8132f4386a886e43bfaff888cc458a",
+    ".codex/harness/docs/VALIDATION.md": "0d759b6c1b46587edea896a803811683d5bae47817889f4c33280047c7c56bed",
+    ".codex/harness/hook.mjs": "e815cbaf64d3268291e89599dc00e0d918dd3e22a3f1a95556102d29c9b7c945",
+    ".codex/harness/install.mjs": "19106f37eb5403d15f965859140711f93434addd8555e46c2235ae6820a74585",
+    ".codex/harness/legacy-v1.json": "f6cddd1cc722ca8786fa85242aef0d035a9d96c4c3c52e976fc3dced31f2c2d2",
+    ".codex/harness/settings.json": "9457123cf3224a51de4bbda568f9d21088d2afa2efd8092b4a5cf64f1a89eb7b",
+    ".codex/harness/tasks.mjs": "7b38e888244ce31eb3f9de52905c161746ff18f190eada92b6c40c7498a6aad1",
+    ".codex/harness/tests/harness.test.mjs": "6050b4be231e3b63912526b7ad81f822fd757016acbf7b17386b5e21bda1b419",
+    ".codex/hooks.json": "2234541f24eb4fb52629cd40b77db5a2cac3edad2d1dad9018a11fe4d04c7d43",
+    "AGENTS.md": "be9a8dff6e56802c24474fedd6bed79ac1d80fd70a5b4ad03bfacd46f85a40b4",
+    "HARNESS-README.md": "4eff06015d0a1717a53afb93b7f60b8f82e3b14f6ec60ba0a896beee5a8012cc"
+  }
+}

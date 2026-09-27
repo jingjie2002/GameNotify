@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness 诊断与迁移"
+  short_description: "检查自动钩子、配置与进度完整性，并保留原有项目资料迁移旧模板"
+  default_prompt: "使用 $harness-maintenance，检查这个项目的 Harness 是否正常并处理已授权的升级。"

@@ -1,0 +1,112 @@
+{
+  "description": "Codex Harness v3: local checkpoints, short context and advisory checks. Review and trust before use.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('SessionStart')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "commandWindows": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('SessionStart')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "timeout": 5,
+            "additionalContextLimit": 6000
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('UserPromptSubmit')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "commandWindows": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('UserPromptSubmit')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "timeout": 5,
+            "additionalContextLimit": 6000
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|exec_command|functions\\.exec_command|shell_command|functions\\.shell_command|apply_patch|Edit|Write)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('PreToolUse')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "commandWindows": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('PreToolUse')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "timeout": 5,
+            "additionalContextLimit": 6000
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(Bash|exec_command|functions\\.exec_command|shell_command|functions\\.shell_command|apply_patch|Edit|Write)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('PostToolUse')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "commandWindows": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('PostToolUse')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "timeout": 5,
+            "additionalContextLimit": 6000
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('PreCompact')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "commandWindows": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('PreCompact')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "timeout": 5,
+            "additionalContextLimit": 6000
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('Stop')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "commandWindows": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('Stop')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "timeout": 5,
+            "additionalContextLimit": 6000
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('Interrupt')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "commandWindows": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('Interrupt')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "timeout": 3,
+            "additionalContextLimit": 6000
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('SessionEnd')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "commandWindows": "node -e \"const fs=require('node:fs'),p=require('node:path'),u=require('node:url');let d=process.cwd(),f;for(;;){const c=p.join(d,'.codex','harness','hook.mjs');if(fs.existsSync(c)){f=c;break;}const up=p.dirname(d);if(up===d)break;d=up;}if(f){import(u.pathToFileURL(f).href).then(m=>m.run('SessionEnd')).catch(()=>process.stdout.write(JSON.stringify({systemMessage:'Harness hook could not load; use manual checkpoints.'})));}else{process.stdout.write(JSON.stringify({systemMessage:'Harness root not found; use manual checkpoints.'}));}\"",
+            "timeout": 3,
+            "additionalContextLimit": 6000
+          }
+        ]
+      }
+    ]
+  }
+}

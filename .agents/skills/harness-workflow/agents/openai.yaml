@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness 自动续接"
+  short_description: "自动识别长期任务、沿用已有资料并保存可验证的分批进度与续接信息"
+  default_prompt: "使用 $harness-workflow，根据当前项目资料继续我的任务并保存必要进度。"

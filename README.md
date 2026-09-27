@@ -1,0 +1,28 @@
+# GameNotify
+
+GameNotify 是一个用于学习 C++ 游戏服务端开发的定时通知项目。当前正在按阶段建设，完整业务边界见 [项目规格](docs/PROJECT-SPEC.md)。
+
+## 当前阶段：环境验证
+
+需要 Windows、Visual Studio 2022 C++ 工具链、CMake、Qt 5.15、MySQL C 客户端库和 Redis。当前本机 Qt 位于 `F:/Anaconda/Library`，MySQL 位于 `F:/mysql`；它们只是本机示例路径，构建时可覆盖。
+
+在 **x64 Native Tools Command Prompt for VS 2022** 中配置并编译：
+
+```bat
+cmake -S . -B build-ninja -G Ninja -DCMAKE_PREFIX_PATH=F:/Anaconda/Library -DMYSQL_ROOT=F:/mysql
+cmake --build build-ninja
+```
+
+然后在 PowerShell 中验证：
+
+```powershell
+$env:PATH = "F:\Anaconda\Library\bin;F:\mysql\lib;$env:PATH"
+$env:QT_QPA_PLATFORM = 'offscreen'  # 无桌面会话时使用；正常桌面可省略
+ctest --test-dir build-ninja --output-on-failure
+build-ninja\gamenotify_env_smoke.exe --window-check
+build-ninja\gamenotify_env_smoke.exe --network-check
+```
+
+`--network-check` 检查本机 Qt TCP 回环、Redis PING 与 MySQL 服务可达。若设置 `GAMENOTIFY_DB_USER`、`GAMENOTIFY_DB_PASSWORD`，还会执行真实的 MySQL `SELECT 1`；不设置时会明确输出未验证身份认证。不要把密码写入仓库、命令行或测试日志。
+
+本机的实际检查结果见 [阶段 0 验证记录](docs/STAGE-0-VALIDATION.md)。目前尚未交付业务服务端或桌面客户端。每个后续阶段的运行方法将在对应阶段加入。
