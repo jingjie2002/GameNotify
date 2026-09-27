@@ -1,0 +1,22 @@
+# 阶段 2 TCP 协议（服务端首批）
+
+服务端默认监听 `127.0.0.1:45832`。每条消息为 4 字节无符号大端长度头，后面紧跟该长度的 UTF-8 JSON 对象；长度不包含头本身。载荷为 1 字节至 1 MiB，未解析的连接缓冲区最多 2 MiB。零长度、超长帧及无效 JSON 返回 `PROTOCOL_ERROR`，随后关闭连接；空闲 60 秒的连接会关闭。普通业务错误以响应返回，连接可继续使用。
+
+每个请求都使用以下包络：
+
+```json
+{"request_id":"550e8400-e29b-41d4-a716-446655440000","op":"get_notice","data":{"notice_id":"42"}}
+```
+
+`request_id` 是 UUID 字符串。创建通知时，它同时是业务去重键；同一次创建的网络重试必须复用这个 ID。其他操作用新的 ID 匹配异步响应。数字 ID 用十进制字符串传输，避免 JSON 数字的 64 位精度问题。
+
+| `op` | `data` 字段 | 成功响应的 `data` |
+|---|---|---|
+| `create_notice` | `title`、`body`、`execute_at`（`YYYY-MM-DDTHH:mm:ss.mmmZ`）、`player_ids`（玩家 ID 数组） | 任务详情，含 `id`、`status`、`duplicate_request` |
+| `get_notice` | `notice_id` | 任务详情 |
+| `cancel_notice` | `notice_id` | 取消后的任务详情 |
+| `list_inbox` | `player_id`、可选 `limit`（1—100，默认 100） | `messages` 数组 |
+
+成功响应包含 `request_id`、`ok: true`、`code: "OK"`、`data`；失败响应包含 `request_id`、`ok: false`、`code`、`message`。对于未能解析包络的协议错误，响应的 `request_id` 为空字符串。常见业务错误码包括 `INVALID_REQUEST`、`INVALID_INPUT`、`UNKNOWN_OP`、`NOT_FOUND`、`REQUEST_CONFLICT`、`UNKNOWN_PLAYER`、`ALREADY_EXECUTING`、`NOT_CANCELABLE`、`DATABASE_ERROR` 和 `SERVER_BUSY`。
+
+服务端只在网络线程读写 socket，数据库操作在工作线程执行。最多同时接收 64 个待完成请求；超出时返回 `SERVER_BUSY`。响应可能与请求顺序不同，客户端必须用 `request_id` 对应。断开的客户端不会收到迟到响应。

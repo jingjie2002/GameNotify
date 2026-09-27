@@ -54,6 +54,15 @@ target_link_libraries(gamenotify_repository PUBLIC gamenotify_business gamenotif
 add_executable(gamenotify_cli src/cli.cpp)
 target_link_libraries(gamenotify_cli PRIVATE gamenotify_repository)
 
+add_executable(gamenotify_server
+  src/server/main.cpp
+  src/server/notice_server.cpp
+  src/server/notice_server.h
+  src/server/request_handler.cpp
+  src/server/request_handler.h
+)
+target_link_libraries(gamenotify_server PRIVATE gamenotify_repository gamenotify_protocol Qt5::Network)
+
 add_executable(gamenotify_env_smoke src/env_smoke.cpp)
 target_include_directories(gamenotify_env_smoke PRIVATE "${MYSQL_INCLUDE_DIR}")
 target_link_libraries(gamenotify_env_smoke PRIVATE

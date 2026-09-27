@@ -28,3 +28,11 @@ build-ninja\gamenotify_env_smoke.exe --network-check
 `--network-check` 检查本机 Qt TCP 回环、Redis PING 与 MySQL 服务可达。若设置 `GAMENOTIFY_DB_USER`、`GAMENOTIFY_DB_PASSWORD`，还会执行真实的 MySQL `SELECT 1`；不设置时会明确输出未验证身份认证。不要把密码写入仓库、命令行或测试日志。
 
 本机的实际检查结果见 [阶段 0 验证记录](docs/STAGE-0-VALIDATION.md)。阶段 1 已交付 MySQL 业务 CLI；建表和运行方法见 [阶段 1 运行说明](docs/STAGE-1-SETUP.md)，真实数据库验收见 [阶段 1 验证记录](docs/STAGE-1-VALIDATION.md)。Qt/TCP 桌面客户端将在后续阶段接入。
+
+阶段 2 的 TCP 服务端首批已经可运行。完成上述构建并配置 `local-config/db.json` 后，可在 PowerShell 中手动启动：
+
+```powershell
+.\scripts\run-server.ps1
+```
+
+服务端默认仅监听 `127.0.0.1:45832`，可向脚本传入自定义端口。独立运行集成测试时执行 `python tests\stage2-server-integration.py`；它会另起临时服务端，在专用数据库中写入并取消测试任务。请求格式与已验证边界见 [阶段 2 TCP 协议](docs/STAGE-2-PROTOCOL.md)和[阶段 2 服务端验证记录](docs/STAGE-2-VALIDATION.md)。Qt 桌面操作界面是阶段 2 的下一批成果。

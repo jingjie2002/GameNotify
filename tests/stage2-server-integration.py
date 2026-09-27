@@ -1,0 +1,166 @@
+"""End-to-end TCP checks against the dedicated local GameNotify database."""
+
+import json
+import os
+import socket
+import struct
+import subprocess
+import sys
+import time
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "local-config" / "db.json"
+SERVER = ROOT / "build-ninja" / "gamenotify_server.exe"
+
+
+def frame(value):
+    payload = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return struct.pack("!I", len(payload)) + payload
+
+
+def read_exact(peer, size):
+    data = bytearray()
+    while len(data) < size:
+        chunk = peer.recv(size - len(data))
+        if not chunk:
+            raise AssertionError("connection closed before complete response")
+        data.extend(chunk)
+    return bytes(data)
+
+
+def receive(peer):
+    size = struct.unpack("!I", read_exact(peer, 4))[0]
+    assert 0 < size <= 1024 * 1024, size
+    return json.loads(read_exact(peer, size).decode("utf-8"))
+
+
+def request(op, data, request_id=None):
+    return {"request_id": request_id or str(uuid.uuid4()), "op": op, "data": data}
+
+
+def exchange(peer, value):
+    peer.sendall(frame(value))
+    result = receive(peer)
+    assert result["request_id"] == value["request_id"], result
+    assert isinstance(result["ok"], bool) and "code" in result, result
+    return result
+
+
+def new_peer(port):
+    peer = socket.create_connection(("127.0.0.1", port), timeout=15)
+    peer.settimeout(15)
+    return peer
+
+
+def expect_protocol_error(port, wire):
+    with new_peer(port) as peer:
+        peer.sendall(wire)
+        response = receive(peer)
+        assert response["ok"] is False and response["code"] == "PROTOCOL_ERROR", response
+        assert peer.recv(1) == b"", "protocol error did not close connection"
+
+
+def main():
+    if not CONFIG.is_file() or not SERVER.is_file():
+        raise SystemExit("Create local-config/db.json and build gamenotify_server first.")
+    config = json.loads(CONFIG.read_text(encoding="utf-8-sig"))
+    if not config.get("db_user") or config.get("db_password") == "REPLACE_LOCALLY":
+        raise SystemExit("Configure the dedicated database account in local-config/db.json.")
+    env = os.environ.copy()
+    env.update(
+        GAMENOTIFY_DB_USER=str(config["db_user"]),
+        GAMENOTIFY_DB_PASSWORD=str(config["db_password"]),
+        GAMENOTIFY_DB_HOST=str(config["db_host"]),
+        GAMENOTIFY_DB_PORT=str(config["db_port"]),
+        GAMENOTIFY_DB_NAME=str(config["db_name"]),
+    )
+    env["PATH"] = os.pathsep.join((str(config["qt_bin"]), str(config["mysql_lib"]), env["PATH"]))
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    server = subprocess.Popen(
+        [str(SERVER), str(port)], cwd=ROOT, env=env,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    try:
+        for _ in range(50):
+            try:
+                with new_peer(port):
+                    break
+            except OSError:
+                if server.poll() is not None:
+                    raise AssertionError("server exited before listening")
+                time.sleep(0.1)
+        else:
+            raise AssertionError("server did not listen within five seconds")
+
+        with new_peer(port) as peer:
+            when = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            create = request("create_notice", {
+                "title": "阶段二 TCP 验证", "body": "分帧、重复请求和取消",
+                "execute_at": when, "player_ids": ["1001", "1002"],
+            })
+            created = exchange(peer, create)
+            assert created["ok"] and created["data"]["status"] == "scheduled", created
+            notice_id = created["data"]["id"]
+            repeated = exchange(peer, create)
+            assert repeated["ok"] and repeated["data"]["duplicate_request"] is True, repeated
+            conflict = json.loads(json.dumps(create))
+            conflict["data"]["body"] = "冲突内容"
+            conflict_result = exchange(peer, conflict)
+            assert conflict_result["code"] == "REQUEST_CONFLICT", conflict_result
+
+            split = request("get_notice", {"notice_id": notice_id})
+            wire = frame(split)
+            peer.sendall(wire[:2])
+            time.sleep(0.05)
+            peer.sendall(wire[2:])
+            assert receive(peer)["data"]["id"] == notice_id
+
+            first = request("get_notice", {"notice_id": notice_id})
+            second = request("get_notice", {"notice_id": notice_id})
+            peer.sendall(frame(first) + frame(second))
+            responses = (receive(peer), receive(peer))
+            assert {item["request_id"] for item in responses} == {first["request_id"], second["request_id"]}
+            assert all(item["ok"] for item in responses)
+
+            canceled = exchange(peer, request("cancel_notice", {"notice_id": notice_id}))
+            assert canceled["ok"] and canceled["data"]["status"] == "canceled", canceled
+            assert exchange(peer, request("get_notice", {"notice_id": notice_id}))["data"]["status"] == "canceled"
+            inbox = exchange(peer, request("list_inbox", {"player_id": "1001", "limit": 5}))
+            assert inbox["ok"] and isinstance(inbox["data"]["messages"], list), inbox
+            invalid = exchange(peer, request("get_notice", {"notice_id": 1}))
+            assert invalid["code"] == "INVALID_INPUT", invalid
+            print("PASS TCP create/retry/conflict/get/cancel/inbox and input validation")
+            print("PASS split and coalesced frames with request_id correlation")
+
+        with new_peer(port) as healthy:
+            assert exchange(healthy, request("get_notice", {"notice_id": notice_id}))["ok"]
+        peer = new_peer(port)
+        peer.sendall(frame(request("get_notice", {"notice_id": notice_id})))
+        peer.close()
+        with new_peer(port) as healthy:
+            assert exchange(healthy, request("get_notice", {"notice_id": notice_id}))["ok"]
+        print("PASS disconnected client does not break later requests")
+
+        expect_protocol_error(port, struct.pack("!I", 1) + b"{")
+        expect_protocol_error(port, b"\x00\x00\x00\x00")
+        expect_protocol_error(port, struct.pack("!I", 1024 * 1024 + 1))
+        print("PASS malformed JSON, zero-length and oversized frames close the connection")
+    finally:
+        server.terminate()
+        try:
+            server.communicate(timeout=8)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.communicate()
+        if server.returncode not in (0, 1):
+            print(f"Server exit code: {server.returncode}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
