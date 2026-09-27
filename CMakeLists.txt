@@ -11,10 +11,19 @@ endif()
 find_package(Qt5 5.15 REQUIRED COMPONENTS Core Network Widgets)
 
 set(MYSQL_ROOT "" CACHE PATH "MySQL installation root with include/mysql.h and lib/libmysql.lib")
-find_path(MYSQL_INCLUDE_DIR mysql.h HINTS "${MYSQL_ROOT}/include")
-find_library(MYSQL_LIBRARY NAMES libmysql HINTS "${MYSQL_ROOT}/lib")
+set(_mysql_root_hint "${MYSQL_ROOT}")
+if(NOT _mysql_root_hint)
+  find_program(MYSQL_CLIENT_EXECUTABLE NAMES mysql)
+  if(MYSQL_CLIENT_EXECUTABLE)
+    get_filename_component(_mysql_bin_dir "${MYSQL_CLIENT_EXECUTABLE}" DIRECTORY)
+    get_filename_component(_mysql_root_hint "${_mysql_bin_dir}" DIRECTORY)
+  endif()
+endif()
+
+find_path(MYSQL_INCLUDE_DIR mysql.h HINTS "${_mysql_root_hint}/include")
+find_library(MYSQL_LIBRARY NAMES libmysql HINTS "${_mysql_root_hint}/lib")
 if(NOT MYSQL_INCLUDE_DIR OR NOT MYSQL_LIBRARY)
-  message(FATAL_ERROR "MySQL C client headers/library not found; set MYSQL_ROOT")
+  message(FATAL_ERROR "MySQL C client headers/library not found; add mysql.exe to PATH or set MYSQL_ROOT to the installation directory")
 endif()
 
 add_library(gamenotify_protocol STATIC

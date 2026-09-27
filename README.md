@@ -6,6 +6,8 @@ GameNotify 是一个用于学习 C++ 游戏服务端开发的定时通知项目�
 
 需要 Windows、Visual Studio 2022 C++ 工具链、CMake、Qt 5.15、MySQL C 客户端库和 Redis。当前本机 Qt 位于 `F:/Anaconda/Library`，MySQL 位于 `F:/mysql`；它们只是本机示例路径，构建时可覆盖。
 
+直接用 Visual Studio 2022 打开项目根目录时，CMake 会从 `PATH` 中的 `mysql.exe` 推断 MySQL 客户端安装目录；也可以在 CMake 配置中显式设置 `MYSQL_ROOT`。这里需要的是 `include/mysql.h` 和 `lib/libmysql.lib`，仅创建数据库或配置 `local-config/db.json` 不会提供这两个编译依赖。若 Visual Studio 仍显示旧的 CMake/IntelliSense 错误，可在“项目”菜单中选择“删除缓存并重新配置”，然后等待配置完成。
+
 在 **x64 Native Tools Command Prompt for VS 2022** 中配置并编译：
 
 ```bat
