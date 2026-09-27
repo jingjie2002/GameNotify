@@ -1,0 +1,9 @@
+{
+  "db_user": "gamenotify_app",
+  "db_password": "REPLACE_LOCALLY",
+  "db_host": "127.0.0.1",
+  "db_port": 3306,
+  "db_name": "gamenotify",
+  "qt_bin": "F:/Anaconda/Library/bin",
+  "mysql_lib": "F:/mysql/lib"
+}

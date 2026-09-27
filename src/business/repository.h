@@ -1,0 +1,43 @@
+#pragma once
+
+#include "business/notice_input.h"
+#include "db/connection.h"
+
+#include <QJsonArray>
+#include <QJsonObject>
+
+#include <optional>
+
+namespace gamenotify::business {
+
+class BusinessError : public std::runtime_error {
+public:
+    BusinessError(const std::string& code, const std::string& message)
+        : std::runtime_error(message), code_(code) {}
+    const std::string& code() const { return code_; }
+
+private:
+    std::string code_;
+};
+
+class Repository {
+public:
+    explicit Repository(db::Connection& connection) : connection_(connection) {}
+
+    QJsonObject create(const CreateNoticeInput& input);
+    QJsonObject get(quint64 noticeId);
+    QJsonObject cancel(quint64 noticeId);
+    QJsonArray inbox(quint64 playerId, int limit = 100);
+    QJsonObject runDue(int limit = 50);
+
+private:
+    int recoverExpired(int limit);
+    std::optional<quint64> claim(quint64 noticeId);
+    bool deliver(quint64 noticeId, quint64 executionVersion);
+    void addEvent(quint64 noticeId, const QByteArray& type, quint64 version,
+                  const QString& detail = {});
+
+    db::Connection& connection_;
+};
+
+}  // namespace gamenotify::business

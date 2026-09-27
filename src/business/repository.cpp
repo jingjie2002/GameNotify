@@ -1,0 +1,248 @@
+#include "business/repository.h"
+
+#include <QJsonValue>
+
+#include <algorithm>
+
+namespace gamenotify::business {
+
+namespace {
+
+QByteArray number(quint64 value) { return QByteArray::number(value); }
+
+quint64 uintAt(const db::Row& row, int index) {
+    bool ok = false;
+    const quint64 value = row.at(index).toULongLong(&ok);
+    if (!ok) throw std::runtime_error("unexpected numeric database value");
+    return value;
+}
+
+int intAt(const db::Row& row, int index) {
+    bool ok = false;
+    const int value = row.at(index).toInt(&ok);
+    if (!ok) throw std::runtime_error("unexpected integer database value");
+    return value;
+}
+
+QJsonObject noticeJson(const db::Row& row) {
+    return {
+        {QStringLiteral("id"), row.at(0)},
+        {QStringLiteral("request_id"), row.at(1)},
+        {QStringLiteral("title"), row.at(2)},
+        {QStringLiteral("body"), row.at(3)},
+        {QStringLiteral("execute_at_utc"), row.at(4)},
+        {QStringLiteral("status"), row.at(5)},
+        {QStringLiteral("attempts"), intAt(row, 6)},
+        {QStringLiteral("execution_version"), row.at(7)},
+        {QStringLiteral("target_count"), intAt(row, 8)},
+        {QStringLiteral("created_at_utc"), row.at(9)},
+        {QStringLiteral("last_error"), row.at(10)}
+    };
+}
+
+}  // namespace
+
+void Repository::addEvent(quint64 noticeId, const QByteArray& type, quint64 version,
+                          const QString& detail) {
+    connection_.execute("INSERT INTO notice_events (notice_id,event_type,execution_version,detail) VALUES (" +
+        number(noticeId) + "," + connection_.quote(QString::fromLatin1(type)) + "," + number(version) +
+        "," + (detail.isEmpty() ? QByteArray("NULL") : connection_.quote(detail)) + ")");
+}
+
+QJsonObject Repository::create(const CreateNoticeInput& input) {
+    bool duplicateRequest = false;
+    quint64 createdId = 0;
+    {
+        db::Transaction transaction(connection_);
+        const QByteArray insert = "INSERT INTO notices "
+            "(request_id,request_hash,title,body,execute_at,status) VALUES (" +
+            connection_.quote(input.requestId) + "," +
+            connection_.quote(QString::fromLatin1(input.requestHashHex)) + "," +
+            connection_.quote(input.title) + "," + connection_.quote(input.body) + "," +
+            connection_.quote(mysqlUtc(input.executeAtUtc)) + ",'scheduled')";
+        try {
+            connection_.execute(insert);
+        } catch (const db::DbError& error) {
+            if (error.code() != 1062) throw;
+            duplicateRequest = true;
+        }
+        if (!duplicateRequest) {
+            createdId = connection_.insertId();
+            try {
+                for (quint64 playerId : input.playerIds) {
+                    connection_.execute("INSERT INTO notice_targets (notice_id,player_id) VALUES (" +
+                                        number(createdId) + "," + number(playerId) + ")");
+                }
+            } catch (const db::DbError& error) {
+                if (error.code() == 1452 || error.code() == 1216) {
+                    throw BusinessError("UNKNOWN_PLAYER", "one or more target players do not exist");
+                }
+                throw;
+            }
+            addEvent(createdId, "created", 0);
+            transaction.commit();
+        }
+    }
+
+    if (duplicateRequest) {
+        const db::Rows rows = connection_.query(
+            "SELECT id,request_hash FROM notices WHERE request_id=" + connection_.quote(input.requestId));
+        if (rows.size() != 1) throw std::runtime_error("duplicate request was not found after rollback");
+        if (rows.at(0).at(1).toLatin1() != input.requestHashHex) {
+            throw BusinessError("REQUEST_CONFLICT", "request_id was previously used with different content");
+        }
+        createdId = uintAt(rows.at(0), 0);
+    }
+    QJsonObject result = get(createdId);
+    result.insert(QStringLiteral("duplicate_request"), duplicateRequest);
+    return result;
+}
+
+QJsonObject Repository::get(quint64 noticeId) {
+    const db::Rows rows = connection_.query(
+        "SELECT n.id,n.request_id,n.title,n.body,DATE_FORMAT(n.execute_at,'%Y-%m-%dT%H:%i:%s.%fZ'),"
+        "n.status,n.attempts,n.execution_version,"
+        "(SELECT COUNT(*) FROM notice_targets t WHERE t.notice_id=n.id),"
+        "DATE_FORMAT(n.created_at,'%Y-%m-%dT%H:%i:%s.%fZ'),COALESCE(n.last_error,'') "
+        "FROM notices n WHERE n.id=" + number(noticeId));
+    if (rows.isEmpty()) throw BusinessError("NOT_FOUND", "notice not found");
+    return noticeJson(rows.at(0));
+}
+
+QJsonObject Repository::cancel(quint64 noticeId) {
+    {
+        db::Transaction transaction(connection_);
+        const db::Rows rows = connection_.query(
+            "SELECT status,execution_version FROM notices WHERE id=" + number(noticeId) + " FOR UPDATE");
+        if (rows.isEmpty()) throw BusinessError("NOT_FOUND", "notice not found");
+        const QString status = rows.at(0).at(0);
+        if (status != QStringLiteral("scheduled")) {
+            throw BusinessError(status == QStringLiteral("executing") ? "ALREADY_EXECUTING" : "NOT_CANCELABLE",
+                                "notice is no longer scheduled");
+        }
+        const quint64 version = uintAt(rows.at(0), 1);
+        connection_.execute("UPDATE notices SET status='canceled',lease_until=NULL WHERE id=" + number(noticeId));
+        addEvent(noticeId, "canceled", version);
+        transaction.commit();
+    }
+    return get(noticeId);
+}
+
+QJsonArray Repository::inbox(quint64 playerId, int limit) {
+    if (limit < 1 || limit > 100) throw BusinessError("INVALID_LIMIT", "inbox limit must be 1..100");
+    const db::Rows rows = connection_.query(
+        "SELECT id,notice_id,title,body,DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s.%fZ') "
+        "FROM inbox_messages WHERE player_id=" + number(playerId) +
+        " ORDER BY id DESC LIMIT " + QByteArray::number(limit));
+    QJsonArray result;
+    for (const db::Row& row : rows) {
+        result.append(QJsonObject{
+            {QStringLiteral("id"), row.at(0)},
+            {QStringLiteral("notice_id"), row.at(1)},
+            {QStringLiteral("title"), row.at(2)},
+            {QStringLiteral("body"), row.at(3)},
+            {QStringLiteral("created_at_utc"), row.at(4)}
+        });
+    }
+    return result;
+}
+
+int Repository::recoverExpired(int limit) {
+    const db::Rows candidates = connection_.query(
+        "SELECT id FROM notices WHERE status='executing' AND lease_until<=UTC_TIMESTAMP(6) "
+        "ORDER BY lease_until,id LIMIT " + QByteArray::number(limit));
+    int recovered = 0;
+    for (const db::Row& candidate : candidates) {
+        const quint64 id = uintAt(candidate, 0);
+        db::Transaction transaction(connection_);
+        const db::Rows rows = connection_.query(
+            "SELECT status,attempts,execution_version,lease_until<=UTC_TIMESTAMP(6) "
+            "FROM notices WHERE id=" + number(id) + " FOR UPDATE");
+        if (rows.isEmpty() || rows.at(0).at(0) != QStringLiteral("executing") ||
+            intAt(rows.at(0), 3) != 1) continue;
+        const bool exhausted = intAt(rows.at(0), 1) >= 3;
+        const quint64 version = uintAt(rows.at(0), 2);
+        connection_.execute("UPDATE notices SET status='" + QByteArray(exhausted ? "failed" : "scheduled") +
+            "',lease_until=NULL,last_error='execution lease expired' WHERE id=" + number(id));
+        addEvent(id, exhausted ? "failed" : "lease_expired", version, QStringLiteral("execution lease expired"));
+        transaction.commit();
+        ++recovered;
+    }
+    return recovered;
+}
+
+std::optional<quint64> Repository::claim(quint64 noticeId) {
+    db::Transaction transaction(connection_);
+    const db::Rows rows = connection_.query(
+        "SELECT status,execute_at<=UTC_TIMESTAMP(6),attempts,execution_version "
+        "FROM notices WHERE id=" + number(noticeId) + " FOR UPDATE");
+    if (rows.isEmpty() || rows.at(0).at(0) != QStringLiteral("scheduled") ||
+        intAt(rows.at(0), 1) != 1) return std::nullopt;
+    const int attempts = intAt(rows.at(0), 2);
+    const quint64 version = uintAt(rows.at(0), 3);
+    if (attempts >= 3) {
+        connection_.execute("UPDATE notices SET status='failed',last_error='maximum attempts reached' WHERE id=" +
+                            number(noticeId));
+        addEvent(noticeId, "failed", version, QStringLiteral("maximum attempts reached"));
+        transaction.commit();
+        return std::nullopt;
+    }
+    connection_.execute(
+        "UPDATE notices SET status='executing',attempts=attempts+1,"
+        "execution_version=execution_version+1,lease_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 30 SECOND),"
+        "last_error=NULL WHERE id=" + number(noticeId));
+    addEvent(noticeId, "claimed", version + 1);
+    transaction.commit();
+    return version + 1;
+}
+
+bool Repository::deliver(quint64 noticeId, quint64 executionVersion) {
+    db::Transaction transaction(connection_);
+    const db::Rows rows = connection_.query(
+        "SELECT status,execution_version,lease_until>UTC_TIMESTAMP(6),"
+        "(SELECT COUNT(*) FROM notice_targets WHERE notice_id=" + number(noticeId) + ") "
+        "FROM notices WHERE id=" + number(noticeId) + " FOR UPDATE");
+    if (rows.isEmpty() || rows.at(0).at(0) != QStringLiteral("executing") ||
+        uintAt(rows.at(0), 1) != executionVersion || intAt(rows.at(0), 2) != 1) {
+        return false;
+    }
+    const int targetCount = intAt(rows.at(0), 3);
+    connection_.execute(
+        "INSERT IGNORE INTO inbox_messages (notice_id,player_id,title,body) "
+        "SELECT n.id,t.player_id,n.title,n.body FROM notices n "
+        "JOIN notice_targets t ON t.notice_id=n.id WHERE n.id=" + number(noticeId));
+    const db::Rows counts = connection_.query(
+        "SELECT COUNT(*) FROM inbox_messages WHERE notice_id=" + number(noticeId));
+    if (counts.isEmpty() || intAt(counts.at(0), 0) != targetCount) {
+        throw std::runtime_error("inbox rows do not match target count; delivery rolled back");
+    }
+    connection_.execute("UPDATE notices SET status='succeeded',lease_until=NULL,last_error=NULL WHERE id=" +
+                        number(noticeId));
+    addEvent(noticeId, "succeeded", executionVersion);
+    transaction.commit();
+    return true;
+}
+
+QJsonObject Repository::runDue(int limit) {
+    if (limit < 1 || limit > 100) throw BusinessError("INVALID_LIMIT", "run-due limit must be 1..100");
+    const int recovered = recoverExpired(limit);
+    const db::Rows candidates = connection_.query(
+        "SELECT id FROM notices WHERE status='scheduled' AND execute_at<=UTC_TIMESTAMP(6) "
+        "ORDER BY execute_at,id LIMIT " + QByteArray::number(limit));
+    int claimed = 0;
+    int succeeded = 0;
+    for (const db::Row& row : candidates) {
+        const quint64 id = uintAt(row, 0);
+        const std::optional<quint64> version = claim(id);
+        if (!version) continue;
+        ++claimed;
+        if (deliver(id, *version)) ++succeeded;
+    }
+    return {
+        {QStringLiteral("recovered"), recovered},
+        {QStringLiteral("claimed"), claimed},
+        {QStringLiteral("succeeded"), succeeded}
+    };
+}
+
+}  // namespace gamenotify::business

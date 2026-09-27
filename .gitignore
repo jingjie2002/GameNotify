@@ -1,7 +1,9 @@
 /build/
 /build-ninja/
+/out/
 /.vs/
 /.env
 /.env.*
+/local-config/
 *.user
 *.log

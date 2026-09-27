@@ -42,7 +42,7 @@ bool frameCheck() {
 bool loopbackCheck() {
     QTcpServer server;
     if (!server.listen(QHostAddress::LocalHost, 0)) {
-        std::cerr << "FAIL TCP listen: " << server.errorString().toStdString() << '\n';
+        std::cerr << "FAIL TCP listen: " << server.errorString().toUtf8().constData() << '\n';
         return false;
     }
     QTcpSocket client;
@@ -60,7 +60,7 @@ bool loopbackCheck() {
     gamenotify::protocol::FrameDecoder decoder;
     QString error;
     if (!decoder.append(peer->readAll(), &error) || decoder.take(&error) != payload) {
-        std::cerr << "FAIL TCP frame decode: " << error.toStdString() << '\n';
+        std::cerr << "FAIL TCP frame decode: " << error.toUtf8().constData() << '\n';
         return false;
     }
     std::cout << "PASS Qt TCP: loopback framed request\n";
@@ -71,7 +71,7 @@ bool redisCheck() {
     QTcpSocket socket;
     socket.connectToHost(QHostAddress::LocalHost, 6379);
     if (!socket.waitForConnected(3000)) {
-        std::cerr << "FAIL Redis connect: " << socket.errorString().toStdString() << '\n';
+        std::cerr << "FAIL Redis connect: " << socket.errorString().toUtf8().constData() << '\n';
         return false;
     }
     socket.write("*1\r\n$4\r\nPING\r\n");
