@@ -123,7 +123,7 @@ void DesktopWindow::buildUi() {
     auto* refreshButton = new QPushButton(QStringLiteral("刷新任务列表"));
     refreshButton->setObjectName(QStringLiteral("refreshNoticesButton"));
     actions->addWidget(refreshButton);
-    auto* dueButton = new QPushButton(QStringLiteral("手动处理到期任务"));
+    auto* dueButton = new QPushButton(QStringLiteral("立即检查到期任务"));
     dueButton->setObjectName(QStringLiteral("runDueButton"));
     actions->addWidget(dueButton);
     actions->addStretch();

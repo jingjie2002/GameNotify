@@ -19,7 +19,7 @@
 | `list_inbox` | `player_id`、可选 `limit`（1—100，默认 100）、`before_id` | `messages`、`has_more`、`next_before_id` |
 | `run_due` | 可选 `limit`（1—100，默认 50） | 本次 `recovered`、`claimed`、`succeeded` 数量 |
 
-列表按数字 ID 降序排列。第一页不传 `before_id`；下一页把上一页的 `next_before_id` 原样传回。`before_id` 必须是正整数字符串，查询只返回 ID 小于该值的记录；没有下一页时 `has_more` 为 `false`，游标为 `null`。当前 `run_due` 是本地演示的手动触发入口；自动到期调度在后续阶段接入。
+列表按数字 ID 降序排列。第一页不传 `before_id`；下一页把上一页的 `next_before_id` 原样传回。`before_id` 必须是正整数字符串，查询只返回 ID 小于该值的记录；没有下一页时 `has_more` 为 `false`，游标为 `null`。`run_due` 是本地演示的立即检查入口；阶段 3 服务端还会每秒自动扫描到期任务。
 
 成功响应包含 `request_id`、`ok: true`、`code: "OK"`、`data`；失败响应包含 `request_id`、`ok: false`、`code`、`message`。对于未能解析包络的协议错误，响应的 `request_id` 为空字符串。常见业务错误码包括 `INVALID_REQUEST`、`INVALID_INPUT`、`UNKNOWN_OP`、`NOT_FOUND`、`REQUEST_CONFLICT`、`UNKNOWN_PLAYER`、`ALREADY_EXECUTING`、`NOT_CANCELABLE`、`DATABASE_ERROR` 和 `SERVER_BUSY`。
 

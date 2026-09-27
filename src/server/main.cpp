@@ -2,9 +2,26 @@
 
 #include <QCoreApplication>
 #include <QHostAddress>
+#include <QTimer>
 #include <mysql.h>
 
+#include <atomic>
 #include <iostream>
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+namespace {
+std::atomic_bool gStopRequested{false};
+
+BOOL WINAPI onConsoleControl(DWORD event) {
+    if (event == CTRL_C_EVENT || event == CTRL_BREAK_EVENT || event == CTRL_CLOSE_EVENT) {
+        gStopRequested.store(true);
+        return TRUE;
+    }
+    return FALSE;
+}
+}  // namespace
+#endif
 
 int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
@@ -31,8 +48,20 @@ int main(int argc, char* argv[]) {
     }
     std::cout << "GameNotify listening on 127.0.0.1:" << server.port() << std::endl;
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &server, &gamenotify::server::NoticeServer::stop);
+#ifdef Q_OS_WIN
+    SetConsoleCtrlHandler(onConsoleControl, TRUE);
+    QTimer shutdownPoll;
+    shutdownPoll.setInterval(100);
+    QObject::connect(&shutdownPoll, &QTimer::timeout, &app, [&app] {
+        if (gStopRequested.load()) app.quit();
+    });
+    shutdownPoll.start();
+#endif
     const int result = app.exec();
     server.stop();
+#ifdef Q_OS_WIN
+    SetConsoleCtrlHandler(onConsoleControl, FALSE);
+#endif
     mysql_library_end();
     return result;
 }

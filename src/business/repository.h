@@ -33,10 +33,12 @@ public:
                           std::optional<quint64> beforeId = std::nullopt);
     QJsonObject runDue(int limit = 50);
 
-private:
+    // Both the MySQL scanner and a future Redis scheduler must use these gates.
     int recoverExpired(int limit);
     std::optional<quint64> claim(quint64 noticeId);
     bool deliver(quint64 noticeId, quint64 executionVersion);
+
+private:
     void addEvent(quint64 noticeId, const QByteArray& type, quint64 version,
                   const QString& detail = {});
 

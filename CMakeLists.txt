@@ -89,3 +89,6 @@ add_executable(gamenotify_desktop_flow_test
   src/desktop/desktop_window.h
 )
 target_link_libraries(gamenotify_desktop_flow_test PRIVATE gamenotify_protocol Qt5::Network Qt5::Widgets)
+
+add_executable(gamenotify_stage3_business_test tests/stage3-business-test.cpp)
+target_link_libraries(gamenotify_stage3_business_test PRIVATE gamenotify_repository)

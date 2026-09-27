@@ -1,6 +1,8 @@
 #include "server/notice_server.h"
 
 #include "server/request_handler.h"
+#include "business/repository.h"
+#include "db/connection.h"
 
 #include <QHostAddress>
 #include <QJsonDocument>
@@ -9,6 +11,7 @@
 #include <QRunnable>
 #include <QTimer>
 
+#include <iostream>
 #include <stdexcept>
 
 namespace gamenotify::server {
@@ -16,16 +19,30 @@ namespace gamenotify::server {
 NoticeServer::NoticeServer(QObject* parent) : QObject(parent) {
     workers_.setMaxThreadCount(4);
     connect(&listener_, &QTcpServer::newConnection, this, [this] { acceptPending(); });
+    dueTimer_.setInterval(1000);
+    connect(&dueTimer_, &QTimer::timeout, this, [this] { scheduleDue(); });
 }
 
 NoticeServer::~NoticeServer() { stop(); }
 
 bool NoticeServer::start(quint16 port) {
-    return listener_.listen(QHostAddress::LocalHost, port);
+    if (!listener_.listen(QHostAddress::LocalHost, port)) return false;
+    stopping_ = false;
+    dueTimer_.start();
+    scheduleDue();  // Recover expired leases and overdue notices at startup.
+    return true;
 }
 
 void NoticeServer::stop() {
+    if (stopping_) return;
+    stopping_ = true;
+    dueTimer_.stop();
     listener_.close();
+    const auto connectedPeers = peers_.values();
+    peers_.clear();
+    for (const QPointer<QTcpSocket>& peer : connectedPeers) {
+        if (peer) peer->abort();
+    }
     workers_.waitForDone();
 }
 
@@ -86,7 +103,7 @@ void NoticeServer::protocolError(QTcpSocket* socket, const QString& message) {
 }
 
 void NoticeServer::enqueue(QTcpSocket* socket, quint64 connectionId, const QJsonObject& request) {
-    if (inFlight_ >= kMaxInFlight) {
+    if (stopping_ || inFlight_ >= kMaxInFlight) {
         send(socket, {{QStringLiteral("request_id"), request.value(QStringLiteral("request_id")).toString()},
                       {QStringLiteral("ok"), false}, {QStringLiteral("code"), QStringLiteral("SERVER_BUSY")},
                       {QStringLiteral("message"), QStringLiteral("request queue is full")}});
@@ -100,6 +117,23 @@ void NoticeServer::enqueue(QTcpSocket* socket, quint64 connectionId, const QJson
             const QPointer<QTcpSocket> peer = peers_.value(connectionId);
             if (peer && peer->state() == QAbstractSocket::ConnectedState) send(peer, response);
         }, Qt::QueuedConnection);
+    }));
+}
+
+void NoticeServer::scheduleDue() {
+    if (stopping_ || schedulerBusy_) return;
+    schedulerBusy_ = true;
+    workers_.start(QRunnable::create([this] {
+        try {
+            db::Connection connection;
+            business::Repository repository(connection);
+            repository.runDue(100);
+        } catch (const db::DbError& error) {
+            std::cerr << "background due scan: database error " << error.code() << '\n';
+        } catch (const std::exception& error) {
+            std::cerr << "background due scan: " << error.what() << '\n';
+        }
+        QMetaObject::invokeMethod(this, [this] { schedulerBusy_ = false; }, Qt::QueuedConnection);
     }));
 }
 
