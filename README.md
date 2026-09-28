@@ -46,3 +46,7 @@ build-ninja\gamenotify_env_smoke.exe --network-check
 独立运行阶段 2 集成测试时执行 `python tests\stage2-server-integration.py`；阶段 3 自动调度、队列和恢复测试执行 `python tests\stage3-server-integration.py`。两个脚本都会另起临时服务端，并在专用数据库中写入测试任务和站内信。请求格式见 [阶段 2 TCP 协议](docs/STAGE-2-PROTOCOL.md)，实测边界见[阶段 2 验证记录](docs/STAGE-2-VALIDATION.md)和[阶段 3 验证记录](docs/STAGE-3-VALIDATION.md)。Redis 配置及故障测试见[阶段 4 运行说明](docs/STAGE-4-SETUP.md)，真实对照结果见[阶段 4 验证记录](docs/STAGE-4-VALIDATION.md)。
 
 项目稳定后的阅读顺序与本人操作验收见[代码阅读入口](docs/CODE-MAP.md)。
+
+## 阶段 5：界面体验与发布
+
+现有 Qt/MSVC 环境已完成 ElaWidgetTools 组件验证，展示程序位于 `out/previews/ela-components/ElaWidgetToolsExample.exe`，可直接双击查看组件。复现入口为 `scripts/verify-qt-environment.ps1`，详见[环境验证记录](docs/STAGE-5-ENVIRONMENT.md)。GameNotify 新界面样板和正式发布包尚未完成。
