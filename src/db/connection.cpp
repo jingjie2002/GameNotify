@@ -5,6 +5,7 @@
 #include <cstdlib>
 
 namespace gamenotify::db {
+namespace { thread_local quint64 queryCount = 0; }
 
 Connection::Connection() {
     const QByteArray user = qgetenv("GAMENOTIFY_DB_USER");
@@ -57,6 +58,7 @@ Connection::~Connection() {
 }
 
 void Connection::execute(const QByteArray& sql) {
+    ++queryCount;
     if (mysql_real_query(handle_, sql.constData(), static_cast<unsigned long>(sql.size())) != 0) {
         throw DbError(mysql_errno(handle_), mysql_error(handle_));
     }
@@ -98,6 +100,7 @@ QByteArray Connection::quote(const QString& value) const {
 
 unsigned long long Connection::insertId() const { return mysql_insert_id(handle_); }
 unsigned long long Connection::affectedRows() const { return mysql_affected_rows(handle_); }
+quint64 Connection::threadQueryCount() { return queryCount; }
 
 Transaction::Transaction(Connection& connection) : connection_(connection) {
     connection_.execute("START TRANSACTION");

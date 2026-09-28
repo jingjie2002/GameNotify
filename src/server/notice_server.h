@@ -1,6 +1,7 @@
 #pragma once
 
 #include "protocol/frame.h"
+#include "server/scheduler.h"
 
 #include <QJsonObject>
 #include <QHash>
@@ -28,16 +29,14 @@ private:
     void readSocket(QTcpSocket* socket, protocol::FrameDecoder* decoder, quint64 connectionId);
     void protocolError(QTcpSocket* socket, const QString& message);
     void enqueue(QTcpSocket* socket, quint64 connectionId, const QJsonObject& request);
-    void scheduleDue();
     void send(QTcpSocket* socket, const QJsonObject& response);
 
     QTcpServer listener_;
-    QTimer dueTimer_;
+    Scheduler scheduler_;
     QThreadPool workers_;
     QHash<quint64, QPointer<QTcpSocket>> peers_;  // Network thread only.
     quint64 nextConnectionId_ = 0;
     int inFlight_ = 0;  // Accessed only by the network event loop.
-    bool schedulerBusy_ = false;
     bool stopping_ = false;
     static constexpr int kMaxInFlight = 64;
 };

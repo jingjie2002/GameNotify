@@ -54,14 +54,20 @@ target_link_libraries(gamenotify_repository PUBLIC gamenotify_business gamenotif
 add_executable(gamenotify_cli src/cli.cpp)
 target_link_libraries(gamenotify_cli PRIVATE gamenotify_repository)
 
+add_library(gamenotify_redis STATIC src/redis/client.cpp src/redis/client.h)
+target_include_directories(gamenotify_redis PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(gamenotify_redis PUBLIC Qt5::Network)
+
 add_executable(gamenotify_server
   src/server/main.cpp
   src/server/notice_server.cpp
   src/server/notice_server.h
   src/server/request_handler.cpp
   src/server/request_handler.h
+  src/server/scheduler.cpp
+  src/server/scheduler.h
 )
-target_link_libraries(gamenotify_server PRIVATE gamenotify_repository gamenotify_protocol Qt5::Network)
+target_link_libraries(gamenotify_server PRIVATE gamenotify_repository gamenotify_protocol gamenotify_redis Qt5::Network)
 
 add_executable(gamenotify_desktop WIN32
   src/desktop/main.cpp
@@ -92,3 +98,7 @@ target_link_libraries(gamenotify_desktop_flow_test PRIVATE gamenotify_protocol Q
 
 add_executable(gamenotify_stage3_business_test tests/stage3-business-test.cpp)
 target_link_libraries(gamenotify_stage3_business_test PRIVATE gamenotify_repository)
+
+add_executable(gamenotify_redis_protocol_test tests/redis_protocol_test.cpp)
+target_link_libraries(gamenotify_redis_protocol_test PRIVATE gamenotify_redis)
+add_test(NAME redis_protocol COMMAND gamenotify_redis_protocol_test)

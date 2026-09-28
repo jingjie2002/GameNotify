@@ -22,6 +22,7 @@ private:
 
 class Repository {
 public:
+    struct ScheduledNotice { quint64 id; qint64 executeAtMs; };
     explicit Repository(db::Connection& connection) : connection_(connection) {}
 
     QJsonObject create(const CreateNoticeInput& input);
@@ -37,6 +38,8 @@ public:
     int recoverExpired(int limit);
     std::optional<quint64> claim(quint64 noticeId);
     bool deliver(quint64 noticeId, quint64 executionVersion);
+    quint64 scheduleUpperId();
+    QVector<ScheduledNotice> scheduledPage(quint64 afterId, quint64 upperId, int limit);
 
 private:
     void addEvent(quint64 noticeId, const QByteArray& type, quint64 version,

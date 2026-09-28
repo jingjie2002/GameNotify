@@ -1,0 +1,86 @@
+{
+  "measured_at_utc": "2026-09-28T08:01:58.460077+00:00",
+  "build_dir": "G:\\ai编程\\GameNotify\\out\\build\\stage2-release",
+  "configuration": {
+    "tick_ms": 100,
+    "sync_interval_ms": 1000,
+    "future_notices": 80,
+    "due_notices": 20,
+    "due_seconds_after_seed_start": 5,
+    "measurement_seconds": 10,
+    "repeats": 3
+  },
+  "notes": [
+    "MySQL statement counts cover the scheduler thread including session setup and transactions.",
+    "CPU and RSS cover the service plus private Redis, excluding the shared MySQL service.",
+    "Latency uses inbox insertion timestamps; local small workload, no production claim."
+  ],
+  "records": [
+    {
+      "mode": "mysql",
+      "run": 1,
+      "elapsed_s": 10.109,
+      "latency_median_ms": 88.865,
+      "latency_p95_ms": 158.947,
+      "mysql_statements": 576,
+      "redis_commands": 0,
+      "cpu_s_server_plus_redis": 0.6875,
+      "rss_peak_mib_server_plus_redis": 19.688
+    },
+    {
+      "mode": "redis",
+      "run": 1,
+      "elapsed_s": 10.14,
+      "latency_median_ms": 136.472,
+      "latency_p95_ms": 205.116,
+      "mysql_statements": 287,
+      "redis_commands": 119,
+      "cpu_s_server_plus_redis": 0.4844,
+      "rss_peak_mib_server_plus_redis": 66.551
+    },
+    {
+      "mode": "mysql",
+      "run": 2,
+      "elapsed_s": 10.156,
+      "latency_median_ms": 167.281,
+      "latency_p95_ms": 234.368,
+      "mysql_statements": 580,
+      "redis_commands": 0,
+      "cpu_s_server_plus_redis": 0.3906,
+      "rss_peak_mib_server_plus_redis": 19.766
+    },
+    {
+      "mode": "redis",
+      "run": 2,
+      "elapsed_s": 10.141,
+      "latency_median_ms": 188.611,
+      "latency_p95_ms": 257.138,
+      "mysql_statements": 287,
+      "redis_commands": 119,
+      "cpu_s_server_plus_redis": 0.4375,
+      "rss_peak_mib_server_plus_redis": 66.574
+    },
+    {
+      "mode": "mysql",
+      "run": 3,
+      "elapsed_s": 10.0,
+      "latency_median_ms": 269.408,
+      "latency_p95_ms": 339.984,
+      "mysql_statements": 576,
+      "redis_commands": 0,
+      "cpu_s_server_plus_redis": 0.5469,
+      "rss_peak_mib_server_plus_redis": 19.93
+    },
+    {
+      "mode": "redis",
+      "run": 3,
+      "elapsed_s": 10.109,
+      "latency_median_ms": 225.308,
+      "latency_p95_ms": 294.074,
+      "mysql_statements": 287,
+      "redis_commands": 118,
+      "cpu_s_server_plus_redis": 0.1719,
+      "rss_peak_mib_server_plus_redis": 66.688
+    }
+  ]
+}

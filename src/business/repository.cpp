@@ -203,6 +203,27 @@ int Repository::recoverExpired(int limit) {
     return recovered;
 }
 
+quint64 Repository::scheduleUpperId() {
+    return uintAt(connection_.query("SELECT COALESCE(MAX(id),0) FROM notices").at(0), 0);
+}
+
+QVector<Repository::ScheduledNotice> Repository::scheduledPage(quint64 afterId, quint64 upperId,
+                                                              int limit) {
+    if (limit < 1 || limit > 1000) throw BusinessError("INVALID_LIMIT", "sync limit must be 1..1000");
+    const auto rows = connection_.query(
+        "SELECT id,TIMESTAMPDIFF(MICROSECOND,'1970-01-01',execute_at) DIV 1000 FROM notices "
+        "WHERE status='scheduled' AND id>" + number(afterId) + " AND id<=" + number(upperId) +
+        " ORDER BY id LIMIT " + QByteArray::number(limit));
+    QVector<ScheduledNotice> result;
+    for (const auto& row : rows) {
+        bool valid = false;
+        const qint64 score = row.at(1).toLongLong(&valid);
+        if (!valid) throw std::runtime_error("invalid schedule timestamp");
+        result.append({uintAt(row, 0), score});
+    }
+    return result;
+}
+
 std::optional<quint64> Repository::claim(quint64 noticeId) {
     db::Transaction transaction(connection_);
     const db::Rows rows = connection_.query(

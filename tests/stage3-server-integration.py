@@ -111,6 +111,7 @@ def main():
         raise SystemExit("Configure local-config/db.json and build server and stage 3 test targets.")
     config = json.loads(CONFIG.read_text(encoding="utf-8-sig"))
     env = os.environ.copy()
+    env["GAMENOTIFY_SCHEDULER"] = "mysql"
     env.update(
         GAMENOTIFY_DB_USER=str(config["db_user"]),
         GAMENOTIFY_DB_PASSWORD=str(config["db_password"]),

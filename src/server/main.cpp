@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <iostream>
+#include <memory>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -40,14 +41,22 @@ int main(int argc, char* argv[]) {
         std::cerr << "MySQL client initialization failed\n";
         return 1;
     }
-    gamenotify::server::NoticeServer server;
-    if (!server.start(static_cast<quint16>(port))) {
-        std::cerr << "TCP listen failed: " << server.errorString().toUtf8().constData() << '\n';
+    std::unique_ptr<gamenotify::server::NoticeServer> server;
+    try {
+        server = std::make_unique<gamenotify::server::NoticeServer>();
+    } catch (const std::exception& error) {
+        std::cerr << "Server configuration failed: " << error.what() << '\n';
+        mysql_library_end();
+        return 2;
+    }
+    if (!server->start(static_cast<quint16>(port))) {
+        std::cerr << "TCP listen failed: " << server->errorString().toUtf8().constData() << '\n';
+        server.reset();
         mysql_library_end();
         return 1;
     }
-    std::cout << "GameNotify listening on 127.0.0.1:" << server.port() << std::endl;
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &server, &gamenotify::server::NoticeServer::stop);
+    std::cout << "GameNotify listening on 127.0.0.1:" << server->port() << std::endl;
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, server.get(), &gamenotify::server::NoticeServer::stop);
 #ifdef Q_OS_WIN
     SetConsoleCtrlHandler(onConsoleControl, TRUE);
     QTimer shutdownPoll;
@@ -58,10 +67,11 @@ int main(int argc, char* argv[]) {
     shutdownPoll.start();
 #endif
     const int result = app.exec();
-    server.stop();
+    server->stop();
 #ifdef Q_OS_WIN
     SetConsoleCtrlHandler(onConsoleControl, FALSE);
 #endif
+    server.reset();
     mysql_library_end();
     return result;
 }

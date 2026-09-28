@@ -33,6 +33,7 @@ public:
     QByteArray quote(const QString& value) const;
     unsigned long long insertId() const;
     unsigned long long affectedRows() const;
+    static quint64 threadQueryCount();
 
 private:
     MYSQL* handle_ = nullptr;

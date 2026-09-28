@@ -1,6 +1,8 @@
 param(
     [ValidateRange(1, 65535)]
-    [int]$Port = 45832
+    [int]$Port = 45832,
+    [ValidateSet('redis', 'mysql')]
+    [string]$SchedulerMode = 'redis'
 )
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -22,6 +24,11 @@ $env:GAMENOTIFY_DB_PASSWORD = [string]$config.db_password
 $env:GAMENOTIFY_DB_HOST = [string]$config.db_host
 $env:GAMENOTIFY_DB_PORT = [string]$config.db_port
 $env:GAMENOTIFY_DB_NAME = [string]$config.db_name
+$env:GAMENOTIFY_SCHEDULER = $SchedulerMode
+$env:GAMENOTIFY_REDIS_HOST = if ($config.redis_host) { [string]$config.redis_host } else { '127.0.0.1' }
+$env:GAMENOTIFY_REDIS_PORT = if ($config.redis_port) { [string]$config.redis_port } else { '6379' }
+$env:GAMENOTIFY_REDIS_DB = if ($null -ne $config.redis_db) { [string]$config.redis_db } else { '0' }
+$env:GAMENOTIFY_REDIS_PASSWORD = [string]$config.redis_password
 $env:PATH = ([string]$config.qt_bin) + ';' + ([string]$config.mysql_lib) + ';' + $env:PATH
 
 & $exePath $Port

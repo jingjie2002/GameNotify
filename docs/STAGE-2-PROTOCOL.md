@@ -18,6 +18,7 @@
 | `list_notices` | 可选 `limit`（1—100，默认 50）、`before_id` | `notices`、`has_more`、`next_before_id` |
 | `list_inbox` | `player_id`、可选 `limit`（1—100，默认 100）、`before_id` | `messages`、`has_more`、`next_before_id` |
 | `run_due` | 可选 `limit`（1—100，默认 50） | 本次 `recovered`、`claimed`、`succeeded` 数量 |
+| `scheduler_stats` | 空对象 | 本机调度模式与计数，用于诊断和对照实验 |
 
 列表按数字 ID 降序排列。第一页不传 `before_id`；下一页把上一页的 `next_before_id` 原样传回。`before_id` 必须是正整数字符串，查询只返回 ID 小于该值的记录；没有下一页时 `has_more` 为 `false`，游标为 `null`。`run_due` 是本地演示的立即检查入口；阶段 3 服务端还会每秒自动扫描到期任务。
 

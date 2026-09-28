@@ -48,7 +48,7 @@ std::optional<quint64> beforeId(const QJsonObject& data) {
 
 }  // namespace
 
-QJsonObject handleRequest(const QJsonObject& request) {
+QJsonObject handleRequest(const QJsonObject& request, const QJsonObject& schedulerStats) {
     const QString requestId = request.value(QStringLiteral("request_id")).toString();
     static const QRegularExpression uuidPattern(
         QStringLiteral("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"));
@@ -66,11 +66,13 @@ QJsonObject handleRequest(const QJsonObject& request) {
     const QJsonObject data = request.value(QStringLiteral("data")).toObject();
     if (op != QStringLiteral("create_notice") && op != QStringLiteral("get_notice") &&
         op != QStringLiteral("cancel_notice") && op != QStringLiteral("list_inbox") &&
-        op != QStringLiteral("list_notices") && op != QStringLiteral("run_due")) {
+        op != QStringLiteral("list_notices") && op != QStringLiteral("run_due") &&
+        op != QStringLiteral("scheduler_stats")) {
         return failure(requestId, QStringLiteral("UNKNOWN_OP"), QStringLiteral("unknown operation"));
     }
 
     try {
+        if (op == QStringLiteral("scheduler_stats")) return success(requestId, schedulerStats);
         // A connection is created, used, and destroyed on this worker thread only.
         if (op == QStringLiteral("create_notice")) {
             if (data.contains(QStringLiteral("request_id"))) {

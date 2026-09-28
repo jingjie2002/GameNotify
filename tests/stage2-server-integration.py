@@ -73,6 +73,7 @@ def main():
     if not config.get("db_user") or config.get("db_password") == "REPLACE_LOCALLY":
         raise SystemExit("Configure the dedicated database account in local-config/db.json.")
     env = os.environ.copy()
+    env["GAMENOTIFY_SCHEDULER"] = "mysql"
     env.update(
         GAMENOTIFY_DB_USER=str(config["db_user"]),
         GAMENOTIFY_DB_PASSWORD=str(config["db_password"]),

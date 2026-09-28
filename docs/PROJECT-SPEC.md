@@ -38,9 +38,11 @@ Redis ZSET 以任务 ID 为成员、UTC 到期时间为分数。它只帮助找�
 
 最终比较 MySQL 基线与 Redis 方案的调度延迟、数据库查询次数及资源占用；不预设 Redis 一定更快。
 
+阶段 4 的实现默认每秒调度，每 5 秒补扫一次，每页 200 条；每轮补扫固定 ID 上界，后续新创建的任务通过异步提示和下一轮补扫接入。Redis 总读写超时为 500 ms，失败后按 2 秒间隔探测恢复。可用 `GAMENOTIFY_SCHEDULER=mysql` 运行基线。参数与真实故障、性能结果见阶段 4 运行与验收文档。
+
 ## 5. TCP 协议与线程归属
 
-每帧是 **4 字节无符号大端整数**，表示后续 UTF-8 JSON 的字节数，不含长度头。单帧载荷范围 1 字节至 1 MiB；单连接未解析缓冲区最多 2 MiB；超限、零长度或畸形 JSON 返回协议错误并关闭连接。连接 60 秒无收发可关闭。所有响应包含 `request_id`、`ok`、`code` 和 `data` 或 `message`。操作为 `create_notice`、`cancel_notice`、`get_notice`、`list_notices`、`list_inbox` 和本地演示用的 `run_due`，具体字段由协议文件和测试固定。列表和信箱使用 ID 游标分页。
+每帧是 **4 字节无符号大端整数**，表示后续 UTF-8 JSON 的字节数，不含长度头。单帧载荷范围 1 字节至 1 MiB；单连接未解析缓冲区最多 2 MiB；超限、零长度或畸形 JSON 返回协议错误并关闭连接。连接 60 秒无收发可关闭。所有响应包含 `request_id`、`ok`、`code` 和 `data` 或 `message`。业务操作为 `create_notice`、`cancel_notice`、`get_notice`、`list_notices`、`list_inbox` 和本地演示用的 `run_due`；`scheduler_stats` 提供本机诊断计数，具体字段由协议文件和测试固定。列表和信箱使用 ID 游标分页。
 
 服务端 TCP 监听默认仅 `127.0.0.1`。网络事件循环只收发和解帧，不执行慢 SQL 或 Redis 操作。`QTcpSocket` 只由所属网络线程读写；工作线程将结果通过排队调用交回网络线程，连接已断开时丢弃迟到响应。队列有容量上限，满时返回明确的繁忙错误。每个工作线程独占自己的 MySQL 连接；Redis 连接由调度线程独占。退出顺序为停止接收、停止入队、唤醒并回收线程、关闭各自连接。数据库和 Redis 操作必须设置有限超时。
 

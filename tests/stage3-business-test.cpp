@@ -127,6 +127,15 @@ int main(int argc, char* argv[]) {
             require(repository.claim(id).has_value(), "crash simulation claim failed");
             expire(connection, id);
             std::cout << id << '\n';
+        } else if (app.arguments().size() == 3 && app.arguments().at(1) == QStringLiteral("--prepare-backlog")) {
+            bool valid = false;
+            const int count = app.arguments().at(2).toInt(&valid);
+            require(valid && count >= 1 && count <= 1000, "backlog count must be 1..1000");
+            Connection connection;
+            Repository repository(connection);
+            for (int index = 0; index < count; ++index) {
+                std::cout << makeDue(repository, QStringLiteral("阶段四积压补建")) << '\n';
+            }
         } else if (app.arguments().size() == 4 && app.arguments().at(1) == QStringLiteral("--hold-lock")) {
             bool idOk = false;
             bool secondsOk = false;
