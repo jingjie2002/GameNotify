@@ -1,0 +1,7 @@
+<RCC>
+  <qresource prefix="/backgrounds">
+    <file alias="mist.svg">../../docs/design/2026-09-28-dual-role/assets/mist.svg</file>
+    <file alias="dusk.svg">../../docs/design/2026-09-28-dual-role/assets/dusk.svg</file>
+    <file alias="aurora.svg">../../docs/design/2026-09-28-dual-role/assets/aurora.svg</file>
+  </qresource>
+</RCC>

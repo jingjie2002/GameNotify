@@ -1,0 +1,405 @@
+{
+  "passed": true,
+  "date": "2026-09-29",
+  "branch": "2026-09-28",
+  "root_cause": "ElaLineEdit constructor calls setVisible(true); caller omitted parent until layout adoption.",
+  "constructor_before": {
+    "passed": false,
+    "premature_windows": 6,
+    "show_events": [
+      {
+        "class": "ElaLineEdit",
+        "constructing": true,
+        "line_edit": true,
+        "name": "ElaLineEdit"
+      },
+      {
+        "class": "ElaLineEdit",
+        "constructing": true,
+        "line_edit": true,
+        "name": "ElaLineEdit"
+      },
+      {
+        "class": "ElaLineEdit",
+        "constructing": true,
+        "line_edit": true,
+        "name": "ElaLineEdit"
+      },
+      {
+        "class": "ElaLineEdit",
+        "constructing": true,
+        "line_edit": true,
+        "name": "ElaLineEdit"
+      },
+      {
+        "class": "ElaLineEdit",
+        "constructing": true,
+        "line_edit": true,
+        "name": "ElaLineEdit"
+      },
+      {
+        "class": "ElaLineEdit",
+        "constructing": true,
+        "line_edit": true,
+        "name": "ElaLineEdit"
+      },
+      {
+        "class": "ElaWidget",
+        "constructing": false,
+        "line_edit": false,
+        "name": "fluentWindow"
+      }
+    ],
+    "top_level_input_windows": 6
+  },
+  "constructor_after": {
+    "passed": true,
+    "premature_windows": 0,
+    "show_events": [
+      {
+        "class": "ElaWidget",
+        "constructing": false,
+        "line_edit": false,
+        "name": "fluentWindow"
+      }
+    ],
+    "top_level_input_windows": 0
+  },
+  "actual_product_checks": {
+    "product-before": {
+      "exe": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-032615\\GameNotify.exe",
+      "exit_code": 0,
+      "native_show_events": [
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 216,
+          "height": 74
+        },
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 216,
+          "height": 74
+        },
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 216,
+          "height": 74
+        },
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 216,
+          "height": 74
+        },
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 216,
+          "height": 74
+        },
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 216,
+          "height": 74
+        },
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 1116,
+          "height": 768
+        }
+      ],
+      "show_count": 7,
+      "scenario": "smoke"
+    },
+    "product-after": {
+      "exe": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-035416\\GameNotify.exe",
+      "exit_code": 0,
+      "native_show_events": [
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 1116,
+          "height": 768
+        }
+      ],
+      "show_count": 1,
+      "scenario": "smoke"
+    },
+    "client-after": {
+      "exe": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-client-20260929-035704\\GameNotify.exe",
+      "exit_code": 0,
+      "native_show_events": [
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 1116,
+          "height": 768
+        }
+      ],
+      "show_count": 1,
+      "scenario": "smoke"
+    },
+    "duplicate-after": {
+      "exe": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-035416\\GameNotify.exe",
+      "exit_code": 0,
+      "native_show_events": [],
+      "show_count": 0,
+      "scenario": "duplicate"
+    },
+    "self-check-after": {
+      "exe": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-035416\\GameNotify.exe",
+      "exit_code": 0,
+      "native_show_events": [
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 1116,
+          "height": 768
+        }
+      ],
+      "show_count": 1,
+      "scenario": "self-check"
+    }
+  },
+  "native_regression": {
+    "passed": true,
+    "runs": [
+      {
+        "mode": "flow",
+        "exit_code": 0,
+        "checks": [
+          "native login failures and role entry",
+          "real task search, filtering, cursor paging and late query isolation",
+          "real create, UTF8 validation, draft preservation, automatic delivery and visible execution timeline",
+          "native cancellation confirmation and terminal-state filtering",
+          "administrator diagnosis, message source and live status actions",
+          "native theme, materials, image validation/cache/loss, density, animation, wheel scrolling and resize",
+          "player-only pages, reading, private health and account-specific preference reset",
+          "role switching, non-target isolation, exactly-once delivery and account invalidation",
+          "real offline state and reconnect",
+          "startup and player picker have no standalone input windows",
+          "native desktop flow complete"
+        ]
+      },
+      {
+        "mode": "dpi125",
+        "exit_code": 0,
+        "checks": [
+          "125 percent DPI native layout"
+        ]
+      },
+      {
+        "mode": "materials",
+        "exit_code": 0,
+        "checks": [
+          "Mica and Acrylic attempted on native Windows; opaque local background retained; ordinary fallback usable"
+        ]
+      },
+      {
+        "mode": "committed_response_loss",
+        "exit_code": 0,
+        "checks": [
+          "committed response loss clears view; same-account scheduled retry preserves request/content and confirms original notice"
+        ]
+      },
+      {
+        "mode": "redis_outage",
+        "exit_code": 0,
+        "checks": [
+          "live Redis outage visible and real native create-to-player delivery via MySQL fallback"
+        ]
+      }
+    ],
+    "preexisting_notices": 1397,
+    "qa_data_cleaned": true,
+    "no_credentials_in_preferences": true,
+    "screens": [
+      "01-login-light.png",
+      "02-login-error.png",
+      "03-admin-tasks-light.png",
+      "04-task-empty.png",
+      "05-task-query-error.png",
+      "06-admin-create-light.png",
+      "07-task-detail.png",
+      "08-task-canceled.png",
+      "09-admin-diagnosis.png",
+      "10-admin-health.png",
+      "11-settings-dark-glass.png",
+      "12-settings-1024-bottom.png",
+      "13-settings-1280-bottom.png",
+      "14-admin-custom-background.png",
+      "15-player-inbox-light.png",
+      "16-player-health.png",
+      "17-player-inbox-dark-glass.png",
+      "18-player-empty.png",
+      "19-session-invalid.png",
+      "20-service-offline.png",
+      "21-create-actions-visible.png",
+      "22-background-cache-missing.png",
+      "dpi-admin-create.png",
+      "dpi-admin-tasks.png",
+      "dpi-login.png",
+      "dpi-player-inbox.png",
+      "dpi-settings.png",
+      "redis-fallback.png",
+      "redis-healthy.png",
+      "redis-player-receipt.png",
+      "retry-reconnected-draft.png",
+      "system-acrylic.png",
+      "system-mica.png",
+      "system-normal-fallback.png"
+    ]
+  },
+  "ctest": {
+    "passed": true,
+    "tests": 6
+  },
+  "packages": [
+    {
+      "profile": "local",
+      "directory": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-035416",
+      "entry": {
+        "path": "out/releases/GameNotify-local-20260929-035416/GameNotify.exe",
+        "bytes": 462848,
+        "sha256": "2bf85419aa2a5f12034bc11334ed33b442b08ae6b9078e1d297eef2649ef08a0"
+      },
+      "archive": {
+        "path": "out/releases/GameNotify-local-20260929-035416.zip",
+        "bytes": 35380890,
+        "sha256": "96518d5b6ed2eed988f957733f30dc26907309792ae67b3f4d434b0cd51cc6a1"
+      },
+      "manifest": {
+        "path": "out/releases/GameNotify-local-20260929-035416/runtime-manifest.json",
+        "bytes": 11904,
+        "sha256": "9df5cdbf8c8fd09a616a9cd4e853f7bc3f2df2591ebb358478f8222bd7d5c740"
+      },
+      "files_verified": 65,
+      "archive_omits_local_credentials": true
+    },
+    {
+      "profile": "client",
+      "directory": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-client-20260929-035704",
+      "entry": {
+        "path": "out/releases/GameNotify-client-20260929-035704/GameNotify.exe",
+        "bytes": 462848,
+        "sha256": "2bf85419aa2a5f12034bc11334ed33b442b08ae6b9078e1d297eef2649ef08a0"
+      },
+      "archive": {
+        "path": "out/releases/GameNotify-client-20260929-035704.zip",
+        "bytes": 33162137,
+        "sha256": "7bd266f6d3dd70918b74f3fc3b6f41ee817f1390c42764f1279ca8a02d7448ec"
+      },
+      "manifest": {
+        "path": "out/releases/GameNotify-client-20260929-035704/runtime-manifest.json",
+        "bytes": 10317,
+        "sha256": "04ad3433fc5a759779e1477351727fb1255a589697aa0d5c0fb6cb21cbb516bd"
+      },
+      "files_verified": 56,
+      "archive_omits_local_credentials": true
+    }
+  ],
+  "source_hashes": [
+    {
+      "path": "CMakeLists.txt",
+      "bytes": 10655,
+      "sha256": "cca2e5f4505d15eeaa476a91f862b8add023a8f846a75a25633bac3c9872b118"
+    },
+    {
+      "path": "src/desktop/fluent_pages.cpp",
+      "bytes": 31064,
+      "sha256": "a17e63cc6c32be9d9f827bf2977bb8e53adce5c51bc9b1a66627299629192d6d"
+    },
+    {
+      "path": "src/desktop/fluent_dialogs.cpp",
+      "bytes": 11999,
+      "sha256": "08f819b4b847826a7e05951a698d96617bce3931bfff43a3e0faf7b4c0f3f536"
+    },
+    {
+      "path": "tests/startup_window_test.cpp",
+      "bytes": 2001,
+      "sha256": "f3db4ce7a928c2128a5227d2db24a8c28e8bf895ca0fff3d0b3d086b199e3109"
+    },
+    {
+      "path": "tests/startup-window-integration.py",
+      "bytes": 5247,
+      "sha256": "9d035f9bd65939032bf1fb4ed672642de1ce42366834f6df5367bc69449e5f1f"
+    },
+    {
+      "path": "tests/fluent_desktop_test.cpp",
+      "bytes": 28487,
+      "sha256": "b8abdb87949dd4d29b3f417e7339c112c42d56d7acbaf7464c85706e31cf22cc"
+    },
+    {
+      "path": "docs/STAGE-5D-STARTUP-FIX.md",
+      "bytes": 3385,
+      "sha256": "b4e11818876b016748beae3d13f175a8d996873a338781bcf8be913c990775de"
+    },
+    {
+      "path": "docs/STAGE-5D-SETUP.md",
+      "bytes": 5984,
+      "sha256": "6697c168b9099b570c7dd15f147dce801fd7e597714ab1ac7891358b939b11dc"
+    },
+    {
+      "path": "docs/DESKTOP-DEVELOPMENT-PLAN.md",
+      "bytes": 15467,
+      "sha256": "9b33c2cbc49ed362307c8396c789f5590d438334d32aad7f3610a0c38805824c"
+    },
+    {
+      "path": "docs/STAGE-5D-VALIDATION.md",
+      "bytes": 7000,
+      "sha256": "308a1cefc4908ec6d73bd8dd7ec96af74ca17c8fbb3e5f71959e928ed6a72455"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "out/startup-window-fix/before.json",
+      "bytes": 1255,
+      "sha256": "0ad7980c2dec46b554efd7cfbad767f3dec07cce1c5f97e76e1f8220a383cf9f"
+    },
+    {
+      "path": "out/startup-window-fix/after.json",
+      "bytes": 282,
+      "sha256": "7a04791c47558e7ab1a4f9a351b9d9e7a3e4559aba5753bdca88c01dccc7d942"
+    },
+    {
+      "path": "out/startup-window-fix/product-before.json",
+      "bytes": 856,
+      "sha256": "28d5e2de276327718179c116751af91c3a7e60459baa7e83fce532133ab42317"
+    },
+    {
+      "path": "out/startup-window-fix/product-after.json",
+      "bytes": 298,
+      "sha256": "31a60bc7e76e29f835680140c128dc831837a4c10fb81a4c60a6d4f8ab85ea16"
+    },
+    {
+      "path": "out/startup-window-fix/client-after.json",
+      "bytes": 299,
+      "sha256": "4fe8da1a63f183e158658233e9d07493b9922ec4b88a4fdb23886f4a401c4987"
+    },
+    {
+      "path": "out/startup-window-fix/duplicate-after.json",
+      "bytes": 204,
+      "sha256": "071f192565a46b1592c73d7ff01382f7be7ebf1410aa1a0eb74fce3b1117bea6"
+    },
+    {
+      "path": "out/startup-window-fix/self-check-after.json",
+      "bytes": 303,
+      "sha256": "57afaf6547374342bc8087e550700010d6678cceca923f54f806069d3fbf8885"
+    },
+    {
+      "path": "out/startup-window-fix/build.log",
+      "bytes": 1170,
+      "sha256": "51630ca2b17112b2f3589fe6842171679466a08afa5a0dec3c52069d8f330902"
+    },
+    {
+      "path": "out/startup-window-fix/native-regression.log",
+      "bytes": 1295,
+      "sha256": "2c861bff7457dc6fdb264b61d9d3d5f2640f87588dc36afc5af60b48a7149d73"
+    },
+    {
+      "path": "out/startup-window-fix/ctest.log",
+      "bytes": 794,
+      "sha256": "c1f5141564cd3a79a362c4de33b4e053dc613377a4cdb89fc47b2f88ef2f5439"
+    }
+  ],
+  "local_links_verified": 48,
+  "third_party_ela_dll_unchanged": true,
+  "git_diff_check": true,
+  "upgrade": "Exit the existing app from the tray, then open the root GameNotify shortcut.",
+  "scope": "Windows 11 x64; user existing processes were not terminated; same local MySQL/account requirements."
+}

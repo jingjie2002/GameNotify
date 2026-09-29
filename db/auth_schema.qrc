@@ -1,0 +1,1 @@
+<RCC><qresource prefix="/migrations"><file alias="005-accounts.sql">migrations/005-accounts.sql</file></qresource></RCC>

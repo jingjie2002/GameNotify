@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GameNotify · 双角色桌面设计</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%232877f6%22%2F%3E%3Cpath%20d%3D%22M9%2022h14l-2-4v-5a5%205%200%200%200-10%200v5zM14%2025h4%22%20stroke%3D%22white%22%20fill%3D%22none%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="preview-heading"><div><strong>GameNotify 桌面设计</strong><span class="preview-tag">5A · 管理员 / 玩家</span></div><small>窗口可拖动、缩放 · 当前尺寸 <span id="window-size">1100 × 760</span></small></div><div class="desktop-stage"><div id="gn-app" data-role="guest" data-theme="light" data-motion="on" data-density="comfortable"><div id="window-titlebar" class="window-titlebar"><div class="window-title"><span data-icon="bell"></span><span id="window-label">GameNotify · 登录</span></div><div class="window-controls"><button class="icon-button" data-action="theme-toggle" data-theme-icon aria-label="切换主题"></button><button class="icon-button" data-action="win-min" aria-label="最小化到托盘"><span data-icon="minus"></span></button><button class="icon-button" data-action="win-max" aria-label="最大化窗口"><span data-icon="maximize"></span></button><button class="icon-button" data-action="win-close" aria-label="关闭窗口"><span data-icon="x"></span></button></div></div><section id="login-screen" class="login-screen" aria-label="账号登录"></section>
+ <aside class="sidebar">
+  <div class="brand"><div class="brand-mark" data-icon="bell"></div><div class="brand-copy"><div class="brand-name">GameNotify</div><div class="brand-sub">游戏活动通知</div></div></div>
+  <div id="account-card" class="account-card"></div><nav class="nav-list" aria-label="主导航"><span class="nav-indicator"></span>
+   <button class="nav-item active" data-action="nav" data-page="tasks" aria-label="任务管理"><span data-icon="tasks"></span><span class="nav-label">任务管理</span></button>
+   <button class="nav-item" data-action="nav" data-page="create" aria-label="创建通知"><span data-icon="plus"></span><span class="nav-label">创建通知</span></button>
+   <button class="nav-item" data-action="nav" data-page="inbox" aria-label="玩家收件箱"><span data-icon="inbox"></span><span class="nav-label">玩家收件箱</span></button>
+   <button class="nav-item" data-action="nav" data-page="settings" aria-label="设置"><span data-icon="settings"></span><span class="nav-label">设置</span></button>
+  </nav>
+  <div class="sidebar-bottom"><strong>第二版 · 完整设计</strong>所有页面均可操作<br>当前使用演示数据</div>
+ </aside>
+ <main class="main">
+  <header class="page-header"><div><h1 id="page-title">任务管理</h1><div id="page-subtitle" class="subtitle">管理通知，查看投递进度</div></div><div class="header-tools"><button class="health-button" data-action="health" aria-label="查看服务状态"><span id="health-dot" class="health-dot"></span><span id="health-label">服务运行中</span></button><span class="header-divider"></span><button id="theme-toggle" class="icon-button" data-action="theme-toggle" aria-label="切换到深色"></button></div></header>
+  <div id="page" class="page"></div>
+  <div class="drawer-backdrop" data-action="drawer-close"></div><aside class="drawer" id="notice-drawer" aria-label="通知详情" aria-hidden="true" inert></aside>
+ </main>
+ <footer class="prototype-bar"><span>5A 交互设计 · 演示数据 · 未连接真实服务</span><div class="bar-actions"><button data-action="states">状态预览</button><button data-action="reset">重置演示</button></div></footer>
+ <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+ <dialog id="modal" class="modal" aria-labelledby="modal-title"></dialog>
+</div>
+
+<div id="tray-preview" class="tray-preview" hidden></div></div>
+<script src="app.js"></script>
+</body>
+</html>

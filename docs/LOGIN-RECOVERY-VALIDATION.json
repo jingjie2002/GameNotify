@@ -1,0 +1,138 @@
+{
+  "version": "0.1.5",
+  "verified_on": "2026-09-29",
+  "branch": "2026-09-28",
+  "passed": true,
+  "build": "Release",
+  "ctest": {
+    "passed": 9,
+    "total": 9
+  },
+  "connection_checks": [
+    "simplified login layout and hidden healthy retry",
+    "expired session clears private UI and re-login keeps the original connection",
+    "unauthenticated heartbeat uses public hello",
+    "automatic recovery is bounded and retry appears only on failure",
+    "retry restores connection without replaying credentials",
+    "close cancels pending automatic recovery"
+  ],
+  "account_checks": [
+    "automatic default admin, removed initialization, authenticated account settings and restart persistence",
+    "registration rejects role escalation, existing-player binding, admin name and weak password",
+    "registration normalization, independent player, duplicate rollback and inbox isolation",
+    "concurrent duplicate registration creates one account and concurrent players get unique IDs",
+    "admin rename verifies password, preserves identity, rejects collisions and players, invalidates old sessions; CLI reset blocked",
+    "old password required, confirmation policy, new login and all old account sessions invalidated",
+    "concurrent password changes cannot overwrite each other and account action throttling applies",
+    "native registration, admin account/password settings and minimum-size DPI verified; no private password in preferences",
+    "owned QA accounts, players and notices cleaned; all preexisting IDs preserved"
+  ],
+  "account_native_modes": [
+    "admin",
+    "player",
+    "dpi125"
+  ],
+  "desktop_modes": [
+    "flow",
+    "dpi125",
+    "materials",
+    "committed_response_loss",
+    "redis_outage"
+  ],
+  "release_modes": [
+    {
+      "mode": "owned",
+      "expected_error": null,
+      "exit_code": 0,
+      "checks": [
+        "hidden owned service, real administrator create and player reading",
+        "normal minimize, duplicate activation and tray actions preserve one session/service",
+        "window close exits without confirmation and stops owned service with future notice preserved"
+      ]
+    },
+    {
+      "mode": "recovery",
+      "expected_error": null,
+      "exit_code": 0,
+      "checks": [
+        "real login page stays connected past the 60-second server idle limit",
+        "owned service restarts automatically and player logs in again without credential replay",
+        "closing the recovered desktop also stops its new owned service"
+      ]
+    },
+    {
+      "mode": "reuse",
+      "expected_error": null,
+      "exit_code": 0,
+      "checks": [
+        "client-only runtime logs in without DB config; exit leaves independent service running"
+      ]
+    },
+    {
+      "mode": "no-tray",
+      "expected_error": null,
+      "exit_code": 0,
+      "checks": [
+        "client-only runtime logs in without DB config; exit leaves independent service running"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "独立运行",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "端口",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "数据库",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "配置",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "尚未启动",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "超时",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    }
+  ],
+  "default_admin_login_verified": true,
+  "daily_entry_exit_code": 0,
+  "preserved_database_counts": {
+    "notices": 1397,
+    "players": 3,
+    "app_accounts": 1
+  },
+  "project_processes_after_exit": 0,
+  "screenshot": "desktop/5e/login-0.1.5.png",
+  "detailed_local_evidence": "out/login-recovery/"
+}

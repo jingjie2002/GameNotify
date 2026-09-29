@@ -1,6 +1,7 @@
 """End-to-end TCP checks against the dedicated local GameNotify database."""
 
 import json
+import auth_test_support as auth_support
 import os
 import socket
 import struct
@@ -45,7 +46,7 @@ def request(op, data, request_id=None):
 
 
 def exchange(peer, value):
-    peer.sendall(frame(value))
+    peer.sendall(frame(auth_support.bind(peer, value)))
     result = receive(peer)
     assert result["request_id"] == value["request_id"], result
     assert isinstance(result["ok"], bool) and "code" in result, result
@@ -53,9 +54,7 @@ def exchange(peer, value):
 
 
 def new_peer(port):
-    peer = socket.create_connection(("127.0.0.1", port), timeout=15)
-    peer.settimeout(15)
-    return peer
+    return auth_support.peer_at(port)
 
 
 def expect_protocol_error(port, wire):
@@ -82,6 +81,7 @@ def main():
         GAMENOTIFY_DB_NAME=str(config["db_name"]),
     )
     env["PATH"] = os.pathsep.join((str(config["qt_bin"]), str(config["mysql_lib"]), env["PATH"]))
+    auth_support.prepare_admin(env)
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -133,7 +133,7 @@ def main():
             assert conflict_result["code"] == "REQUEST_CONFLICT", conflict_result
 
             split = request("get_notice", {"notice_id": notice_id})
-            wire = frame(split)
+            wire = frame(auth_support.bind(peer, split))
             peer.sendall(wire[:2])
             time.sleep(0.05)
             peer.sendall(wire[2:])
@@ -141,7 +141,7 @@ def main():
 
             first = request("get_notice", {"notice_id": notice_id})
             second = request("get_notice", {"notice_id": notice_id})
-            peer.sendall(frame(first) + frame(second))
+            peer.sendall(frame(auth_support.bind(peer, first)) + frame(auth_support.bind(peer, second)))
             responses = (receive(peer), receive(peer))
             assert {item["request_id"] for item in responses} == {first["request_id"], second["request_id"]}
             assert all(item["ok"] for item in responses)
@@ -162,7 +162,7 @@ def main():
         with new_peer(port) as healthy:
             assert exchange(healthy, request("get_notice", {"notice_id": notice_id}))["ok"]
         peer = new_peer(port)
-        peer.sendall(frame(request("get_notice", {"notice_id": notice_id})))
+        peer.sendall(frame(auth_support.bind(peer, request("get_notice", {"notice_id": notice_id}))))
         peer.close()
         with new_peer(port) as healthy:
             assert exchange(healthy, request("get_notice", {"notice_id": notice_id}))["ok"]

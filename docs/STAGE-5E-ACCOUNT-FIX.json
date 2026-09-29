@@ -1,0 +1,239 @@
+{
+  "verified_at": "2026-09-29T06:31:56.025363+00:00",
+  "version": "0.1.1",
+  "branch": "2026-09-28",
+  "password_min_length": 6,
+  "ctest_passed": 7,
+  "account_check_groups": 8,
+  "native_account_modes": [
+    "bootstrap",
+    "player",
+    "dpi125"
+  ],
+  "native_release_modes": 8,
+  "legacy_probes": {
+    "legacy_gui_rejected": true,
+    "exit_code": 5,
+    "new_version": "0.1.1",
+    "legacy_service_rejected": true,
+    "legacy_service_exit_code": 3
+  },
+  "packaged_cli": {
+    "six_accepted": true,
+    "five_rejected": true,
+    "qa_data_cleaned": true
+  },
+  "startup": {
+    "actual_packaged_entry": true,
+    "version": "0.1.1",
+    "self_check_exit_code": 0,
+    "owned_service_stopped_after_capture": true,
+    "screenshot": "out/stage5e-account-fix/actual-startup-0.1.1.png",
+    "database_counts_before_open": {
+      "notices": 1397,
+      "players": 3,
+      "app_accounts": 0
+    }
+  },
+  "live_window": {
+    "owned_server_path": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-142135\\service\\gamenotify_server.exe",
+    "gui_pid": 26192,
+    "shortcut_target": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-142135\\GameNotify.exe",
+    "gui_path": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-142135\\GameNotify.exe",
+    "gui_title": "GameNotify 0.1.1 · 活动通知",
+    "main_window_handle_present": true,
+    "owned_server_pid": 26604,
+    "file_version": "0.1.1",
+    "server_parent_pid": 26192
+  },
+  "live_service": {
+    "live_service_verified": true,
+    "password_min_length": 6,
+    "account_flows": true,
+    "default_admin_username": "admin",
+    "admin_initialized_at_check": false
+  },
+  "restart": {
+    "old_gui_path": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-035416\\GameNotify.exe",
+    "old_gui_stopped": true,
+    "owned_server_pid": 16116,
+    "application_accounts_before_restart": 0,
+    "old_gui_pid": 25124,
+    "owned_server_stopped": true
+  },
+  "packages": [
+    {
+      "profile": "local",
+      "configured_locally": true,
+      "archive_has_db_config": false,
+      "directory": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-142135",
+      "archive": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-142135.zip",
+      "sha256": "a673abf8ecf91ca4062dd2684aebb7ef2eb77a2a36a4b9e38bf6640893ec8db5",
+      "manifest_files_verified": 65,
+      "binaries_match_verified_build": true
+    },
+    {
+      "directory": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-client-20260929-142115",
+      "archive_has_db_config": false,
+      "configured_locally": false,
+      "profile": "client",
+      "archive": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-client-20260929-142115.zip",
+      "sha256": "d0879ee789306fa80fa7a97d454afcbf6689c274f06c566804639a60e6f00172",
+      "manifest_files_verified": 56,
+      "binaries_match_verified_build": true
+    }
+  ],
+  "native_show_checks": [
+    {
+      "profile": "local",
+      "scenario": "smoke",
+      "show_count": 1,
+      "exit_code": 0
+    },
+    {
+      "profile": "client",
+      "scenario": "smoke",
+      "show_count": 1,
+      "exit_code": 0
+    },
+    {
+      "profile": "local",
+      "scenario": "duplicate",
+      "show_count": 0,
+      "exit_code": 0
+    },
+    {
+      "profile": "local",
+      "scenario": "self-check",
+      "show_count": 1,
+      "exit_code": 0
+    }
+  ],
+  "source_fingerprints": [
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "f7e916fd9c55532d478ab87b6af6b765ff49a270d25374d581422ad516e6af40"
+    },
+    {
+      "path": "src/app_version.h",
+      "sha256": "7e139b007345259e4e1dee20edcc4ff340229ba14869f3df87bba5cce5872db0"
+    },
+    {
+      "path": "src/auth/password.h",
+      "sha256": "d81e32918b4729e4240896bf8bc39fbac169b56966cb8f0fa98270b9dca8f177"
+    },
+    {
+      "path": "src/auth/password.cpp",
+      "sha256": "52fe6d9b51ae8624cfb8eff55b475b3a84ce5f8df1cb17e4c84222aac399422c"
+    },
+    {
+      "path": "src/desktop/fluent_accounts.cpp",
+      "sha256": "2724d2cd7bb0d9070b35a70142953384a9987e5e84873d3570ee04a1658c43b8"
+    },
+    {
+      "path": "src/desktop/fluent_pages.cpp",
+      "sha256": "f641d0348b183e718bfad7295cc1fa27ad3055b44b07805878c8327bb9663366"
+    },
+    {
+      "path": "src/server/request_handler.cpp",
+      "sha256": "576ced3773bf4d54f68df3c66183ddb2e885d4980c72f17665215ee2e47506e7"
+    },
+    {
+      "path": "src/launcher/main.cpp",
+      "sha256": "657b7167f91b9ab25de0f461f346ca9674e7a46e309959965a48f101d92b364c"
+    },
+    {
+      "path": "src/launcher/single_instance.h",
+      "sha256": "8142a3f770f6cc01d458b392eb8ee5a9afb4b5d0beabfa1751d19e43ccb61b9b"
+    },
+    {
+      "path": "src/launcher/single_instance.cpp",
+      "sha256": "b88707e4c51457e1553781e488deede3db7686dd6b1a4d0db40c301b35f5ce8a"
+    },
+    {
+      "path": "src/launcher/desktop_runtime.cpp",
+      "sha256": "aadba67ec6a66a84b7f45c379ae37b959f0e1e17dc4bb294c4888e81644ede78"
+    },
+    {
+      "path": "src/launcher/GameNotify.rc.in",
+      "sha256": "234d1ed7730c10fc4e52474c2c5dc7ae755854ad9348143e9edcfbe08faa9ee3"
+    },
+    {
+      "path": "scripts/manage-accounts.ps1",
+      "sha256": "eb6691783958eb49dad85bb3a2c531ca7406f06c7183bc2c02d23be9ef036fe0"
+    },
+    {
+      "path": "scripts/build-desktop.ps1",
+      "sha256": "000f87993261eb1d756329b06bd106954286f42f728af9769dc30afa810e285f"
+    },
+    {
+      "path": "scripts/package-desktop.ps1",
+      "sha256": "22eff0eadc0f3ab70520d5102fd4af8b0d2707e799cc2d6b1580fa13feb3dd79"
+    },
+    {
+      "path": "tests/auth_core_test.cpp",
+      "sha256": "5a0a940806ffbca52a51b81eca8e69c618e9526b7110d07562dd51c769d2526c"
+    },
+    {
+      "path": "tests/single_instance_test.cpp",
+      "sha256": "8ba6567b72f1268791a4093cc0d06f7fb9e3f0b1927625c6d37cf55aa42051b5"
+    },
+    {
+      "path": "tests/account_flows_desktop_test.cpp",
+      "sha256": "63e6a20787cad75f5b7cd30a0b6d3114573a66bf14cf824db1fdf37d80a0a940"
+    },
+    {
+      "path": "tests/stage5e-account-flows-integration.py",
+      "sha256": "9cabe3b8810548d68876fa47ea36ca669bf10403909396a7aefcd42292409aea"
+    },
+    {
+      "path": "tests/stage5d-release-integration.py",
+      "sha256": "0fbc30998c2a9cd201b25073f839e83c6f5742fb8f9f95a2136314638d75ac43"
+    },
+    {
+      "path": "tests/startup-window-integration.py",
+      "sha256": "9d035f9bd65939032bf1fb4ed672642de1ce42366834f6df5367bc69449e5f1f"
+    },
+    {
+      "path": "README.md",
+      "sha256": "07ca58a6e197a2d76e71c1f71f6e6d8909ae3867bb56c8b5677fcb6558c20cb7"
+    },
+    {
+      "path": "docs/STAGE-5E-SETUP.md",
+      "sha256": "25fc9045cf479775f61f2f532e1f5cfe10d882939477604a0f432b36895eebb0"
+    },
+    {
+      "path": "docs/STAGE-5E-ACCOUNT-FIX.md",
+      "sha256": "fd39bb7dceecc4b9bd66e74b8865bf7d5536b4e0c30f978e157fcd255b113aae"
+    },
+    {
+      "path": "docs/STAGE-5E-VALIDATION.md",
+      "sha256": "6f0a4c67cffa15306ababe3ac6f76d1eb429aea37691523748729966a2f9d410"
+    },
+    {
+      "path": "docs/RELEASE-README.md",
+      "sha256": "4624eef5abbfb892629b43693aa15960f40ecfb350eaa00dc920e77aef931172"
+    },
+    {
+      "path": "docs/STAGE-5B-SETUP.md",
+      "sha256": "984fc5bc65d3debba912bbd66ff7e7a01681c144939ddd33c334a8bbf6e69f2c"
+    },
+    {
+      "path": "docs/STAGE-5B-PROTOCOL.md",
+      "sha256": "014b0176339e798f62105f278aee26013822bad603d2c44be6127ef9e26c265f"
+    },
+    {
+      "path": "docs/STAGE-5D-SETUP.md",
+      "sha256": "6ddb1fc3785a0b6bfce2255ecb589acf649db73f3fcb901c952759fa254aacfd"
+    },
+    {
+      "path": "docs/DESKTOP-DEVELOPMENT-PLAN.md",
+      "sha256": "bb23371a95d28eaba980fb513945b5c54f2a4798a54d7b2a01a175caff169263"
+    }
+  ],
+  "screenshot_sha256": "5665c9c50c0d18bc13e3bb9f18746eec1863bca17a40236638aaf51beb6a2242",
+  "git_diff_check_passed": true,
+  "original_data_retained": true,
+  "qa_data_cleaned_before_normal_open": true,
+  "pushed": false
+}

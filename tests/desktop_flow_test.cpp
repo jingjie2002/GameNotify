@@ -75,6 +75,10 @@ int main(int argc, char* argv[]) {
                 "widgets remain on GUI thread")) return 1;
 
     window.connectToServer(static_cast<quint16>(port));
+    if (!expect(waitUntil([&] { return status->text().contains(QStringLiteral("已连接，请登录")); }), "connection ready")) return 1;
+    const QString username = qEnvironmentVariable("GAMENOTIFY_TEST_APP_USERNAME");
+    const QString password = qEnvironmentVariable("GAMENOTIFY_TEST_APP_PASSWORD");
+    if (!expect(!username.isEmpty() && !password.isEmpty() && window.login(username, password, "admin"), "application login sent")) return 1;
     if (!expect(waitUntil([&] { return status->text().contains(QStringLiteral("任务列表已更新")); }),
                 "connect and load persisted notices")) return 1;
 
@@ -136,6 +140,8 @@ int main(int argc, char* argv[]) {
     if (!expect(waitUntil([&] { return status->text().contains(QStringLiteral("INVALID_INPUT")); }),
                 "business error is visible")) return 1;
     window.connectToServer(static_cast<quint16>(port));
+    if (!expect(waitUntil([&] { return status->text().contains(QStringLiteral("已连接，请登录")); }), "reconnection ready")) return 1;
+    if (!expect(window.login(username, password, "admin"), "login again after reconnect")) return 1;
     if (!expect(waitUntil([&] { return status->text() == QStringLiteral("任务列表已更新") &&
                                       findTitle(notices, futureTitle) >= 0 &&
                                       findTitle(notices, dueTitle) >= 0; }),

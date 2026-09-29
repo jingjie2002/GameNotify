@@ -2,6 +2,7 @@
 
 #include "protocol/frame.h"
 #include "server/scheduler.h"
+#include "auth/sessions.h"
 
 #include <QJsonObject>
 #include <QHash>
@@ -33,6 +34,7 @@ private:
 
     QTcpServer listener_;
     Scheduler scheduler_;
+    auth::Sessions sessions_;
     QThreadPool workers_;
     QHash<quint64, QPointer<QTcpSocket>> peers_;  // Network thread only.
     quint64 nextConnectionId_ = 0;

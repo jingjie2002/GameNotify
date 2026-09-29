@@ -105,17 +105,39 @@ QJsonObject Repository::create(const CreateNoticeInput& input) {
     return result;
 }
 
-QJsonObject Repository::get(quint64 noticeId) {
+QJsonObject Repository::get(quint64 noticeId, bool includeDetail) {
     const db::Rows rows = connection_.query(
         kNoticeSelect + "WHERE n.id=" + number(noticeId));
     if (rows.isEmpty()) throw BusinessError("NOT_FOUND", "notice not found");
-    return noticeJson(rows.at(0));
+    QJsonObject result = noticeJson(rows.at(0));
+    if (includeDetail) {
+        QJsonArray targets;
+        for (const auto& row : connection_.query(
+            "SELECT p.id,p.display_name FROM notice_targets t JOIN players p ON p.id=t.player_id WHERE t.notice_id=" +
+            number(noticeId) + " ORDER BY p.id")) {
+            targets.append(QJsonObject{{"id", row.at(0)}, {"display_name", row.at(1)}});
+        }
+        QJsonArray events;
+        for (const auto& row : connection_.query(
+            "SELECT id,event_type,execution_version,COALESCE(detail,''),DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s.%fZ') "
+            "FROM notice_events WHERE notice_id=" + number(noticeId) + " ORDER BY id LIMIT 100")) {
+            events.append(QJsonObject{{"id", row.at(0)}, {"event_type", row.at(1)}, {"execution_version", row.at(2)},
+                                     {"detail", row.at(3)}, {"created_at_utc", row.at(4)}});
+        }
+        result.insert("players", targets);
+        result.insert("events", events);
+    }
+    return result;
 }
 
-QJsonObject Repository::listNotices(int limit, std::optional<quint64> beforeId) {
+QJsonObject Repository::listNotices(int limit, std::optional<quint64> beforeId,
+                                   const QString& query, const QString& status) {
     if (limit < 1 || limit > 100) throw BusinessError("INVALID_LIMIT", "notice limit must be 1..100");
     QByteArray sql = kNoticeSelect;
-    if (beforeId) sql += "WHERE n.id<" + number(*beforeId) + ' ';
+    sql += "WHERE 1=1 ";
+    if (beforeId) sql += "AND n.id<" + number(*beforeId) + ' ';
+    if (!query.isEmpty()) sql += "AND LOCATE(" + connection_.quote(query) + ",n.title)>0 ";
+    if (!status.isEmpty()) sql += "AND n.status=" + connection_.quote(status) + ' ';
     sql += "ORDER BY n.id DESC LIMIT " + QByteArray::number(limit + 1);
     const db::Rows rows = connection_.query(sql);
     QJsonArray notices;
@@ -153,12 +175,13 @@ QJsonArray Repository::inbox(quint64 playerId, int limit) {
 }
 
 QJsonObject Repository::inboxPage(quint64 playerId, int limit,
-                                  std::optional<quint64> beforeId) {
+                                  std::optional<quint64> beforeId, const QString& query) {
     if (limit < 1 || limit > 100) throw BusinessError("INVALID_LIMIT", "inbox limit must be 1..100");
     QByteArray sql =
         "SELECT id,notice_id,title,body,DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s.%fZ') "
         "FROM inbox_messages WHERE player_id=" + number(playerId);
     if (beforeId) sql += " AND id<" + number(*beforeId);
+    if (!query.isEmpty()) sql += " AND LOCATE(" + connection_.quote(query) + ",title)>0";
     sql += " ORDER BY id DESC LIMIT " + QByteArray::number(limit + 1);
     const db::Rows rows = connection_.query(sql);
     QJsonArray result;
@@ -177,6 +200,46 @@ QJsonObject Repository::inboxPage(quint64 playerId, int limit,
     return {{QStringLiteral("messages"), result}, {QStringLiteral("has_more"), hasMore},
             {QStringLiteral("next_before_id"), hasMore
                 ? QJsonValue(rows.at(limit - 1).at(0)) : QJsonValue(QJsonValue::Null)}};
+}
+
+QJsonObject Repository::noticeStats() {
+    QJsonObject result{{"all", 0}, {"scheduled", 0}, {"executing", 0}, {"succeeded", 0}, {"failed", 0}, {"canceled", 0}};
+    double total = 0;
+    for (const auto& row : connection_.query("SELECT status,COUNT(*) FROM notices GROUP BY status")) {
+        const double count = row.at(1).toDouble();
+        result.insert(row.at(0), count);
+        total += count;
+    }
+    result.insert("all", total);
+    return result;
+}
+
+QJsonObject Repository::playerPage(int limit, std::optional<quint64> beforeId, const QString& query) {
+    QByteArray sql = "SELECT id,display_name FROM players WHERE 1=1";
+    if (beforeId) sql += " AND id<" + number(*beforeId);
+    if (!query.isEmpty()) sql += " AND (LOCATE(" + connection_.quote(query) + ",display_name)>0 OR LOCATE(" +
+                                connection_.quote(query) + ",CAST(id AS CHAR))>0)";
+    sql += " ORDER BY id DESC LIMIT " + QByteArray::number(limit + 1);
+    const auto rows = connection_.query(sql);
+    QJsonArray players;
+    const int count = rows.size() < limit ? rows.size() : limit;
+    for (int i = 0; i < count; ++i) {
+        players.append(QJsonObject{{"id", rows.at(i).at(0)}, {"display_name", rows.at(i).at(1)}});
+    }
+    const bool more = rows.size() > limit;
+    return {{"players", players}, {"has_more", more}, {"next_before_id", more
+        ? QJsonValue(rows.at(limit - 1).at(0)) : QJsonValue(QJsonValue::Null)}};
+}
+
+QJsonObject Repository::message(quint64 id, std::optional<quint64> owner) {
+    QByteArray sql = "SELECT id,notice_id,player_id,title,body,DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s.%fZ') FROM inbox_messages WHERE id=" + number(id);
+    if (owner) sql += " AND player_id=" + number(*owner);
+    const auto rows = connection_.query(sql);
+    if (rows.isEmpty()) throw BusinessError("NOT_FOUND", "message not found");
+    const auto& row = rows.at(0);
+    QJsonObject result{{"id", row.at(0)}, {"title", row.at(3)}, {"body", row.at(4)}, {"created_at_utc", row.at(5)}};
+    if (!owner) { result.insert("notice_id", row.at(1)); result.insert("player_id", row.at(2)); }
+    return result;
 }
 
 int Repository::recoverExpired(int limit) {

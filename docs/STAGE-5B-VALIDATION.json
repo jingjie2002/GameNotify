@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "stage": "5B",
+  "recordedAtUtc": "2026-09-28T15:38:45.166098+00:00",
+  "passed": true,
+  "branch": "2026-09-28",
+  "environment": {
+    "os": "Windows 11",
+    "toolchain": "Visual Studio 2022 MSVC x64",
+    "qt": "5.15.2",
+    "cmakeBuildType": "Debug",
+    "mysql": "real local MySQL",
+    "redis": "isolated fault-test Redis"
+  },
+  "migration": {
+    "version": "005-accounts",
+    "metadataChecked": true,
+    "roleConstraintCheckedByRejectedInsert": true,
+    "runtimeCreatePrivilege": false,
+    "administratorRerunTested": false
+  },
+  "build": {
+    "fullRebuildExitCode": 0,
+    "finalBuildExitCode": 0,
+    "log": "out/stage5b/build.log"
+  },
+  "ctest": {
+    "exitCode": 0,
+    "passed": 5,
+    "total": 5,
+    "tests": [
+      "auth_core",
+      "auth_client",
+      "protocol_frame",
+      "notice_input",
+      "redis_protocol"
+    ]
+  },
+  "realIntegration": {
+    "passed": true,
+    "checks": [
+      "migration fields, salted password hashes and account constraints",
+      "guest operation rejection, bad credentials and login attempt limit",
+      "connection-bound tokens and service-side administrator permission",
+      "real admin create, automatic unique delivery and own-message ownership",
+      "literal search, cursor players, statistics, detail events and role-specific health",
+      "authorized cancellation and no delivery for canceled task",
+      "role-entry mismatch, replaced token and logout invalidation",
+      "disable, enable and password reset invalidate prior sessions",
+      "real Qt login controls, admin delivery, player reading and private-data clearing",
+      "logout cancels pending login and newest login owns the connection",
+      "real expiration and database-unavailable login feedback",
+      "server restart does not restore old session tokens",
+      "isolated QA data cleaned and preexisting notice IDs retained"
+    ],
+    "preexisting_notices": 1397
+  },
+  "regressions": [
+    {
+      "command": "python tests/stage2-server-integration.py",
+      "exitCode": 0
+    },
+    {
+      "command": "python tests/stage3-server-integration.py",
+      "exitCode": 0
+    },
+    {
+      "command": "python tests/stage4-redis-integration.py",
+      "exitCode": 0
+    }
+  ],
+  "regressionEvidence": "Exit codes and PASS groups observed in tool outputs during this batch; this is a consolidated record, not a new test runner.",
+  "scripts": {
+    "pythonCompilePassed": true,
+    "powershellParsePassed": true
+  },
+  "limitations": [
+    "Native Qt checks used offscreen; final Ela layout, themes, DPI and materials belong to 5C.",
+    "Unified executable, tray lifecycle and complete runtime bundle belong to 5D.",
+    "Stage 4 performance benchmark was not rerun after authorization queries were added.",
+    "Current service listens on local loopback TCP without TLS.",
+    "No personal application password was chosen; account initialization is available through the secure prompt."
+  ],
+  "sha256": {
+    "CMakeLists.txt": "f611f32b94dd5a88729f50e354e175ca13f2b5e232f08dd4a2fab13cf8f81feb",
+    "db/migrations/005-accounts.sql": "9c42ca1ba8254377b9cc12384afb1c10d003687dc120916354ca2a0cfaf5359c",
+    "db/auth_schema.qrc": "c6bdbe3cea9b098711c03dd6101e7b17455a4b5dbe70968dc79032153a59bea7",
+    "src/auth/password.cpp": "1ac47b785ffffaff52c6ea28511eda52133f172a7fa3c61a58f323b08125c361",
+    "src/auth/password.h": "0fc6eb780432aabea036f147a75be9aced23bbcba12d6301299baf2e0c0d4c70",
+    "src/auth/accounts.cpp": "196debb0a224d94d491c111e2e151f57bb9ea473d1410bd1a2b3e853feb06366",
+    "src/auth/accounts.h": "082194c1f6ca2233873d4ec28dceb859be85f2d06be4594b6bf58804f36fb58f",
+    "src/auth/sessions.cpp": "f6e76578b5a740eec2ae73d786f8a17413df6ea5a3ff2d7b110c83721fcab9d4",
+    "src/auth/sessions.h": "5c1cab824f070ca38b11eebd46bd126941e3651b4d94f1182c29bde0d772fd1a",
+    "src/accounts_cli.cpp": "0850363269f4e55e509bb483b1d13552dd3726c422f143b1d1a86a000a4122b8",
+    "scripts/manage-accounts.ps1": "2171ea551d15b6cb429e530578061daa06f7e57e6b1425f3da3abdd5329ed681",
+    "src/client/notice_client.cpp": "fed329018a7078007bb6afc1f200f46110a905f12df789f6b2ffb7110ad5b2e3",
+    "src/client/notice_client.h": "75cfb8e063393ceb6385bf417012251ccef5730bf1c357e889e22c153812ebe1",
+    "src/server/notice_server.cpp": "1f2385df2df30038f103c984e7fba89df69d18b3652653de7855cf4f5f466df1",
+    "src/server/notice_server.h": "e6e359c5a80a138333f17af6f0096d142bc52cf8280929c6f46685cb9545a27f",
+    "src/server/request_handler.cpp": "0ef6f3d680d1a173a7ead16fc5db79f23525fca9a542c1ffae08f43e43fc174a",
+    "src/server/request_handler.h": "069e1f16ee39ff0ee5afc2e68d25aeedb2ca6bbf72cdd3f8b6a293b32df9c9b3",
+    "src/business/repository.cpp": "1fd7786dbdab458381674704bfa46a5b83d4fe15f5f7fd85cc571164425ad2aa",
+    "src/business/repository.h": "7e0e0e21b19117ae7b5388c8ba9d2264adb84367a95fb15f5db2af721d419473",
+    "src/desktop/desktop_window.cpp": "ce7505a46105cdedbeddbe9c666e6221919e7a106eb49b34d2b2ff7af69da06d",
+    "src/desktop/desktop_window.h": "b446130ffe5fd0a8c000164c4d864304b10d8829f09e2a0ae204cc805ae1253d",
+    "src/env_smoke.cpp": "819039889a611c64a2d0335e1d29d63801b7faf6c8a828cbb1a672c44f19d175",
+    "tests/auth_core_test.cpp": "71c5dc292d734a5613267dc3c731bc0fae80519fce4a6b0b999e1c84b1892ab4",
+    "tests/auth_client_test.cpp": "69033b41425102a2583975d735690f397995634a5da04ecd64631a2cda25eeae",
+    "tests/desktop_auth_test.cpp": "830afe741cf02ae2dfba7c1f2c064ab1dedec2019e924f4398a5430ec7fbbed6",
+    "tests/desktop_flow_test.cpp": "f8b11dc70ed79c117f04e89bd74d8382db96df2ea6571115cba454bf5b5fa6a4",
+    "tests/auth_test_support.py": "b1a417e95aeb9e8a4961244bd580751210edf8f410ed592171e9b6e4b107e9d7",
+    "tests/stage5b-auth-integration.py": "e7a58749a0004f195b1e1c2344d1779a8946ffbd3544c877a93caf4aef1ded77",
+    "tests/stage2-server-integration.py": "dfed5f89a0adbdf9ab32dae66c990e875f0af090b06a5384830316ad1cafbd1e",
+    "tests/stage3-server-integration.py": "aeee04b1c82721b1f7c789939e071159c82b08aeb55a972826506a9ecac6baec",
+    "tests/stage4-redis-integration.py": "28cccd80e2ed3d2db321bd2af21920f118a33dbe12d46bf72451c224b4efab3e"
+  },
+  "localChecks": {
+    "documentFiles": 8,
+    "localLinksChecked": 53,
+    "sourceHashesChecked": 31,
+    "oldBHtmlUnchanged": true,
+    "temporaryDiagnosticRemoved": true,
+    "qaRowsRemaining": 0,
+    "credentialsIgnored": true,
+    "gitDiffCheckPassed": true
+  }
+}

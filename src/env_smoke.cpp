@@ -89,7 +89,7 @@ bool mysqlCheck() {
     QTcpSocket socket;
     socket.connectToHost(QHostAddress::LocalHost, 3306);
     if (!socket.waitForConnected(3000)) {
-        std::cerr << "FAIL MySQL TCP connect: " << socket.errorString().toStdString() << '\n';
+        std::cerr << "FAIL MySQL TCP connect: " << socket.errorString().toUtf8().constData() << '\n';
         return false;
     }
     std::cout << "PASS MySQL: TCP service reachable\n";

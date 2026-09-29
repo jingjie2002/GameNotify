@@ -1,0 +1,543 @@
+{
+  "schemaVersion": 1,
+  "stage": "5A",
+  "verifiedAtUtc": "2026-09-28 14:02:30 UTC",
+  "scope": "Clickable browser design; no real authentication, TCP/SQL validation, native material or packaged exe",
+  "preview": "http://127.0.0.1:8791/2026-09-28-dual-role/",
+  "groups": {
+    "loginPreliminary": {
+      "checks": [
+        "空字段反馈",
+        "错误凭据保持未登录",
+        "登录入口不能授予不同角色",
+        "管理员五项导航"
+      ],
+      "errors": []
+    },
+    "core": {
+      "checks": [
+        "管理员立即创建并演示自动投递",
+        "退出清空上一角色详情DOM",
+        "退出清空上一账号身份卡",
+        "玩家只有三项导航",
+        "玩家没有切换玩家控件",
+        "玩家没有来源管理详情入口",
+        "非目标玩家没有定向消息",
+        "目标玩家读取本人定向消息",
+        "原型拒绝跨角色导航",
+        "拒绝后保留本人消息页面",
+        "会话失效清空页面与详情",
+        "脚本错误为零"
+      ],
+      "errors": []
+    },
+    "appearance": {
+      "checks": [
+        "玩家设置没有服务器端口",
+        "深色图片与磨砂同时生效",
+        "透明度滑块即时更新",
+        "模糊滑块即时更新",
+        "遮罩滑块即时更新",
+        "玩家状态窗只包含本人连接",
+        "管理员外观未被玩家改变",
+        "管理员状态包含完整诊断",
+        "玩家外观跨登录保存"
+      ],
+      "errors": [],
+      "driverIssue": "Buffer is not defined",
+      "resolvedBy": "images group imports an existing PNG file path"
+    },
+    "images": {
+      "checks": [
+        "本地图片选择与预览",
+        "坏图片反馈并保留原背景",
+        "跟随系统深色",
+        "跟随系统浅色",
+        "动画开关更新",
+        "自选图片与动画偏好跨刷新保存",
+        "本地存储不保存演示密码",
+        "个人信息与当前玩家一致",
+        "恢复本人默认外观",
+        "脚本错误为零"
+      ],
+      "errors": []
+    },
+    "states": {
+      "checks": [
+        "管理员加载状态",
+        "管理员空列表有创建入口",
+        "任务分页追加",
+        "任务搜索空结果",
+        "待发送任务取消并禁用终态取消",
+        "管理员展示降级状态",
+        "数据库异常保留错误反馈",
+        "玩家空状态只有刷新",
+        "玩家失败可以重试",
+        "玩家消息分页追加",
+        "玩家消息搜索空结果",
+        "玩家断线提示不暴露后台详情",
+        "玩家重连恢复",
+        "最大化窗口有效",
+        "连续拖动窗口位置正确",
+        "窗口位置跨刷新保存",
+        "最小化保留后台演示",
+        "退出应用有效",
+        "重新启动返回登录",
+        "脚本错误为零"
+      ],
+      "errors": []
+    },
+    "layout": {
+      "results": [
+        {
+          "size": {
+            "width": 1440,
+            "height": 960
+          },
+          "label": "登录",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 1100,
+          "height": 760
+        },
+        {
+          "size": {
+            "width": 1440,
+            "height": 960
+          },
+          "label": "管理员任务",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 1100,
+          "height": 760
+        },
+        {
+          "size": {
+            "width": 1440,
+            "height": 960
+          },
+          "label": "管理员创建",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 1100,
+          "height": 760
+        },
+        {
+          "size": {
+            "width": 1440,
+            "height": 960
+          },
+          "label": "玩家消息",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 1100,
+          "height": 760
+        },
+        {
+          "size": {
+            "width": 1440,
+            "height": 960
+          },
+          "label": "玩家外观",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 1100,
+          "height": 760
+        },
+        {
+          "size": {
+            "width": 1280,
+            "height": 800
+          },
+          "label": "登录",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 1100,
+          "height": 694
+        },
+        {
+          "size": {
+            "width": 1280,
+            "height": 800
+          },
+          "label": "管理员任务",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 1100,
+          "height": 694
+        },
+        {
+          "size": {
+            "width": 1280,
+            "height": 800
+          },
+          "label": "管理员创建",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 1100,
+          "height": 694
+        },
+        {
+          "size": {
+            "width": 1280,
+            "height": 800
+          },
+          "label": "玩家消息",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 1100,
+          "height": 694
+        },
+        {
+          "size": {
+            "width": 1280,
+            "height": 800
+          },
+          "label": "玩家外观",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 1100,
+          "height": 694
+        },
+        {
+          "size": {
+            "width": 1024,
+            "height": 768
+          },
+          "label": "登录",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 980,
+          "height": 662
+        },
+        {
+          "size": {
+            "width": 1024,
+            "height": 768
+          },
+          "label": "管理员任务",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 980,
+          "height": 662
+        },
+        {
+          "size": {
+            "width": 1024,
+            "height": 768
+          },
+          "label": "管理员创建",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 980,
+          "height": 662
+        },
+        {
+          "size": {
+            "width": 1024,
+            "height": 768
+          },
+          "label": "玩家消息",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 980,
+          "height": 662
+        },
+        {
+          "size": {
+            "width": 1024,
+            "height": 768
+          },
+          "label": "玩家外观",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true,
+          "width": 980,
+          "height": 662
+        }
+      ],
+      "errors": [],
+      "directFilePassed": true,
+      "drawerVisible": true,
+      "closedDrawerNoOverflow": true,
+      "externalNetworkRequests": 0
+    },
+    "final": {
+      "checks": [
+        "登录页深色可切换",
+        "登录连接失败禁用提交",
+        "登录连接恢复",
+        "柔和磨砂与适应背景生效",
+        "紧凑任务行生效",
+        "管理员快捷搜索焦点正确",
+        "浅色暗背景标题底板可用",
+        "拖动窗口尺寸手柄生效",
+        "窗口尺寸跨刷新保存",
+        "玩家快捷搜索仅在本人信箱",
+        "减少动画设置受尊重",
+        "脚本和资源错误为零"
+      ],
+      "errors": [],
+      "failedRequests": []
+    },
+    "finalVisual": {
+      "results": [
+        {
+          "label": "最终浅色图片管理员",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true
+        },
+        {
+          "label": "最终深色图片玩家",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true
+        },
+        {
+          "label": "最终1024玩家外观",
+          "documentOverflow": false,
+          "mainOverflow": false,
+          "pageOverflow": false,
+          "frameInViewport": true
+        }
+      ],
+      "errors": [],
+      "refreshedScreens": 6
+    }
+  },
+  "syntax": {
+    "command": "node --check docs/design/2026-09-28-dual-role/app.js",
+    "exitCode": 0
+  },
+  "correctedDriverIssues": [
+    "Explicitly selected immediate sending; default form is scheduled",
+    "Used PNG file path because Buffer is absent in browser tool VM",
+    "Matched error toast container because title includes nested detail",
+    "Used actual #page element for final screenshot geometry"
+  ],
+  "correctedProductIssues": [
+    "Cleared private rendered DOM and callbacks on logout",
+    "Fixed continuous drag offsets and geometry persistence",
+    "Removed closed drawer from horizontal scroll extent",
+    "Added themed header plates on image backgrounds"
+  ],
+  "unverified": [
+    "User design feedback",
+    "Real authentication, account migration, service-side role and message ownership checks",
+    "Native Qt and DWM materials, DPI, image cache and graphics performance",
+    "System tray, owned backend lifecycle and packaged doubleclick entry",
+    "Image-size boundary and storage-full injection"
+  ],
+  "assets": [
+    {
+      "path": "index.html",
+      "bytes": 4236,
+      "sha256": "2c33b8502602906225d88d5cb8e7788aaf176d0451df1a2177ffa48433693395"
+    },
+    {
+      "path": "app.js",
+      "bytes": 87151,
+      "sha256": "a717299c5ee2195804a2fd59216a078adf9cea3424e5ecd400ac5aa0ceaf8fd5"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 48176,
+      "sha256": "e9f3e1b63d4e5787282c4391adb00443d1656496ac8293a5c1b21d8a6f65197f"
+    },
+    {
+      "path": "assets/mist.svg",
+      "bytes": 1066,
+      "sha256": "f89cdb726b72ed86027bf362c6545ec8d3131000bf3c75b0505ab91bb5be73b5"
+    },
+    {
+      "path": "assets/dusk.svg",
+      "bytes": 1028,
+      "sha256": "5a56dee9ba00d9772a014ba524750c2255cdf88a466a57b1d1a297b33e892b7c"
+    },
+    {
+      "path": "assets/aurora.svg",
+      "bytes": 1114,
+      "sha256": "d224acbf6e33a6bd4de03ade2a44ead86cea71a3c364e3fa8a75eeaacc391939"
+    }
+  ],
+  "screens": [
+    {
+      "path": "screens/01-login-light.png",
+      "bytes": 367093
+    },
+    {
+      "path": "screens/02-admin-tasks-light.png",
+      "bytes": 200173
+    },
+    {
+      "path": "screens/03-login-error.png",
+      "bytes": 365592
+    },
+    {
+      "path": "screens/04-admin-create.png",
+      "bytes": 220482
+    },
+    {
+      "path": "screens/05-admin-delivered.png",
+      "bytes": 239659
+    },
+    {
+      "path": "screens/06-player-one.png",
+      "bytes": 215524
+    },
+    {
+      "path": "screens/07-player-two-message.png",
+      "bytes": 214211
+    },
+    {
+      "path": "screens/08-player-permission.png",
+      "bytes": 168512
+    },
+    {
+      "path": "screens/09-session-expired.png",
+      "bytes": 366095
+    },
+    {
+      "path": "screens/10-player-settings-light.png",
+      "bytes": 207457
+    },
+    {
+      "path": "screens/11-player-settings-glass-dark.png",
+      "bytes": 291829
+    },
+    {
+      "path": "screens/12-player-inbox-glass-dark.png",
+      "bytes": 292582
+    },
+    {
+      "path": "screens/13-player-health-dark.png",
+      "bytes": 201918
+    },
+    {
+      "path": "screens/14-admin-health-light.png",
+      "bytes": 178633
+    },
+    {
+      "path": "screens/15-player-profile.png",
+      "bytes": 190610
+    },
+    {
+      "path": "screens/16-admin-loading.png",
+      "bytes": 194135
+    },
+    {
+      "path": "screens/17-admin-empty.png",
+      "bytes": 186747
+    },
+    {
+      "path": "screens/18-admin-cancel-confirm.png",
+      "bytes": 186345
+    },
+    {
+      "path": "screens/19-admin-redis.png",
+      "bytes": 180196
+    },
+    {
+      "path": "screens/20-admin-database-error.png",
+      "bytes": 194368
+    },
+    {
+      "path": "screens/21-player-empty.png",
+      "bytes": 178144
+    },
+    {
+      "path": "screens/22-player-loading.png",
+      "bytes": 190830
+    },
+    {
+      "path": "screens/23-player-error.png",
+      "bytes": 179433
+    },
+    {
+      "path": "screens/24-player-offline.png",
+      "bytes": 203385
+    },
+    {
+      "path": "screens/25-tray.png",
+      "bytes": 515493
+    },
+    {
+      "path": "screens/26-exit-confirm.png",
+      "bytes": 169987
+    },
+    {
+      "path": "screens/27-exited.png",
+      "bytes": 521007
+    },
+    {
+      "path": "screens/28-settings-1024.png",
+      "bytes": 214180
+    },
+    {
+      "path": "screens/29-admin-glass-light.png",
+      "bytes": 269150
+    },
+    {
+      "path": "screens/30-admin-detail-glass-light.png",
+      "bytes": 264922
+    },
+    {
+      "path": "screens/31-login-dark.png",
+      "bytes": 321838
+    },
+    {
+      "path": "screens/32-login-offline.png",
+      "bytes": 322325
+    },
+    {
+      "path": "screens/33-admin-dark.png",
+      "bytes": 245732
+    }
+  ],
+  "documentValidation": {
+    "checkedFiles": 7,
+    "checkedLinks": 66,
+    "screens": 33,
+    "assets": 6,
+    "oldBUnchanged": true,
+    "failures": []
+  },
+  "gitValidation": {
+    "branch": "2026-09-28",
+    "diffCheckExitCode": 0,
+    "businessSourceChanged": false,
+    "oldBHtmlUnchanged": true
+  }
+}

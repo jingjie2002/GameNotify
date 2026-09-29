@@ -1,4 +1,5 @@
-#include "desktop/desktop_window.h"
+#include "desktop/fluent_window.h"
+#include <ElaApplication.h>
 
 #include <QApplication>
 #include <QTimer>
@@ -6,7 +7,12 @@
 #include <iostream>
 
 int main(int argc, char* argv[]) {
+    QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+    QCoreApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
     QApplication app(argc, argv);
+    QCoreApplication::setOrganizationName("GameNotify");
+    QCoreApplication::setApplicationName("GameNotify");
+    eApp->init();
     const QStringList args = app.arguments();
     bool ok = true;
     const bool smoke = args.size() == 2 && args.at(1) == QStringLiteral("--smoke");
@@ -15,7 +21,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "Usage: gamenotify_desktop [PORT|--smoke]\n";
         return 2;
     }
-    gamenotify::desktop::DesktopWindow window;
+    gamenotify::desktop::FluentWindow window;
     window.show();
     if (smoke) {
         QTimer::singleShot(250, &app, &QCoreApplication::quit);

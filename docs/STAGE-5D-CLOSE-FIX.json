@@ -1,0 +1,329 @@
+{
+  "version": "0.1.2",
+  "verified_at": "2026-09-29T07:25:38.103396+00:00",
+  "branch": "2026-09-28",
+  "ctest_passed": 8,
+  "job_descendant_test_passed": true,
+  "fragmented_ipc_reproduced_and_fixed": true,
+  "repeated_same_version_unit_activations": 33,
+  "window_close": {
+    "passed": true,
+    "runs": [
+      {
+        "mode": "ready-close-old-tray-setting",
+        "gui_exited": true,
+        "owned_pids": [
+          13348
+        ],
+        "owned_processes_exited": true,
+        "close_to_check_seconds": 0.531,
+        "gui_exit_code": 0
+      },
+      {
+        "mode": "immediate-close",
+        "gui_exited": true,
+        "owned_pids": [],
+        "owned_processes_exited": true,
+        "close_to_check_seconds": 0.453,
+        "gui_exit_code": 0
+      },
+      {
+        "mode": "starting-stuck-close",
+        "gui_exited": true,
+        "owned_pids": [
+          10880,
+          16636
+        ],
+        "owned_processes_exited": true,
+        "close_to_check_seconds": 5.484,
+        "gui_exit_code": 0
+      },
+      {
+        "mode": "gui-crash-stuck-descendant",
+        "gui_exited": true,
+        "owned_pids": [
+          27336,
+          27400
+        ],
+        "owned_processes_exited": true,
+        "close_to_check_seconds": 0.406,
+        "gui_exit_code": 1
+      },
+      {
+        "mode": "server-crash-descendant",
+        "gui_exited": true,
+        "owned_pids": [
+          27444,
+          25708
+        ],
+        "owned_processes_exited": true,
+        "close_to_check_seconds": 0.468,
+        "gui_exit_code": 0
+      },
+      {
+        "mode": "failed-config-close",
+        "gui_exited": true,
+        "owned_pids": [],
+        "owned_processes_exited": true,
+        "close_to_check_seconds": 0.437,
+        "gui_exit_code": 0
+      }
+    ],
+    "clean_windows_path": true,
+    "legacy_tray_preference_removed": true,
+    "qa_credential_copy_removed": true,
+    "account_or_notice_rows_modified": false
+  },
+  "release_modes": [
+    {
+      "mode": "owned",
+      "expected_error": null,
+      "exit_code": 0,
+      "checks": [
+        "hidden owned service, real administrator create and player reading",
+        "normal minimize, duplicate activation and tray actions preserve one session/service",
+        "window close exits without confirmation and stops owned service with future notice preserved"
+      ]
+    },
+    {
+      "mode": "reuse",
+      "expected_error": null,
+      "exit_code": 0,
+      "checks": [
+        "client-only runtime logs in without DB config; exit leaves independent service running"
+      ]
+    },
+    {
+      "mode": "no-tray",
+      "expected_error": null,
+      "exit_code": 0,
+      "checks": [
+        "client-only runtime logs in without DB config; exit leaves independent service running"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "独立运行",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "端口",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "数据库",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "配置",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "尚未启动",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    },
+    {
+      "mode": "failure",
+      "expected_error": "超时",
+      "exit_code": 0,
+      "checks": [
+        "native startup failure close exits and reclaims owned process"
+      ]
+    }
+  ],
+  "actual_default_entry": {
+    "version": "0.1.2",
+    "entry": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-152120\\GameNotify.exe",
+    "default_preferences": true,
+    "gui_pid": 27816,
+    "service_pid": 23528,
+    "gui_exit_code": 0,
+    "gui_exited": true,
+    "owned_service_exited": true,
+    "default_port_closed": true,
+    "close_to_check_seconds": 2.594
+  },
+  "process_audit": {
+    "checked_at": "2026-09-29T07:25:37.3154000Z",
+    "default_user_entry_closed": true,
+    "project_process_count": 0
+  },
+  "shortcut": {
+    "target": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-152120\\GameNotify.exe",
+    "version": "0.1.2",
+    "old_instance_stopped": true
+  },
+  "data_retention": {
+    "passed": true,
+    "tables": {
+      "notices": {
+        "original_count": 1397,
+        "current_count": 1397,
+        "all_original_ids_retained": true
+      },
+      "players": {
+        "original_count": 3,
+        "current_count": 3,
+        "all_original_ids_retained": true
+      },
+      "app_accounts": {
+        "original_count": 0,
+        "current_count": 0,
+        "all_original_ids_retained": true
+      }
+    }
+  },
+  "packages": [
+    {
+      "archive": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-152120.zip",
+      "configured_locally": true,
+      "archive_has_db_config": false,
+      "directory": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-152120",
+      "profile": "local",
+      "sha256": "5aba17be80e9b31c43eca562dea6ea49b132732b6d3ec423422eb2c9316f95f6",
+      "manifest_files_verified": 65,
+      "binaries_match_verified_build": true
+    },
+    {
+      "configured_locally": false,
+      "archive": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-client-20260929-152108.zip",
+      "directory": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-client-20260929-152108",
+      "archive_has_db_config": false,
+      "profile": "client",
+      "sha256": "7848b41c76cc6bf62e4511fb069dd9287b3df110bda54afae9de06c8fe171129",
+      "manifest_files_verified": 56,
+      "binaries_match_verified_build": true
+    }
+  ],
+  "source_fingerprints": [
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "c5eb0ed2576b18c0c0e9b64b680208ad8b0b83ad3872e904415522558ae81bf2"
+    },
+    {
+      "path": "src/app_version.h",
+      "sha256": "a09ce9e463d1889b7d7fcd42285d6d40b060e1b390ee6f09cab22e6a392285fc"
+    },
+    {
+      "path": "src/launcher/desktop_runtime.h",
+      "sha256": "ccbaf15bd90d265b72f6807f8c09fa966667a61730cc6d46d0d271152d5d3902"
+    },
+    {
+      "path": "src/launcher/desktop_runtime.cpp",
+      "sha256": "7e606664af1424821f0ed49210fe9511bfb067f5203b65c40c3c1759af04dd11"
+    },
+    {
+      "path": "src/launcher/service_job.h",
+      "sha256": "8919d9cc3ab124811e2d94001c87dd00321f3258cd708342dcd0acefd20822a2"
+    },
+    {
+      "path": "src/launcher/service_job.cpp",
+      "sha256": "618fb5176b888c008905779d04392cd7ce431f467cc8b9a6fd4d50ebccd27e49"
+    },
+    {
+      "path": "src/launcher/main.cpp",
+      "sha256": "61d176ab07e27d22c2b85df9f8f010ed9fce042d5346d8521dfb56dc6d2ce3d5"
+    },
+    {
+      "path": "src/launcher/GameNotify.rc.in",
+      "sha256": "234d1ed7730c10fc4e52474c2c5dc7ae755854ad9348143e9edcfbe08faa9ee3"
+    },
+    {
+      "path": "src/launcher/single_instance.cpp",
+      "sha256": "379fbb8e0611726be94a534f0731871050a19a2157a6304f344eebf917a5a448"
+    },
+    {
+      "path": "src/launcher/single_instance.h",
+      "sha256": "8142a3f770f6cc01d458b392eb8ee5a9afb4b5d0beabfa1751d19e43ccb61b9b"
+    },
+    {
+      "path": "tests/single_instance_test.cpp",
+      "sha256": "ae1ec6e77673866c5682ee22f029495ea000105e207f220af16ec7c28ca3aafb"
+    },
+    {
+      "path": "src/desktop/fluent_window.h",
+      "sha256": "3d7565efc3fbc74a04cc0aa3ecfcf0d99790a145706e8d550cd09822f8732cff"
+    },
+    {
+      "path": "src/desktop/fluent_window.cpp",
+      "sha256": "76270de0f9ae03457cf87a24e81d046bf10bc026f61c5cf3df14e0b0f9e46ef9"
+    },
+    {
+      "path": "src/desktop/fluent_pages.cpp",
+      "sha256": "84ac142ccc4a703779276fdc535568a1f95320d3b159285ee79bcf0909e5e8ba"
+    },
+    {
+      "path": "tests/service_job_test.cpp",
+      "sha256": "61db458385ef037704f219b3aa19cbf3c19fc95fc3608c2792564c525dba6542"
+    },
+    {
+      "path": "tests/unresponsive_service_test.cpp",
+      "sha256": "689f81d0e9d1939ac20509d502f00c598720e32631143cc6684757cef9dfa131"
+    },
+    {
+      "path": "tests/window-close-integration.py",
+      "sha256": "f619f9c87e78546cd95231c219a94e57501510a67aa8ad34094c05b99c60f396"
+    },
+    {
+      "path": "tests/launcher_lifecycle_test.cpp",
+      "sha256": "a1274b2d24eea5b001f8fe7f009a11cfb73205e094ebd305a2fdc753bf5b96b5"
+    },
+    {
+      "path": "tests/stage5d-release-integration.py",
+      "sha256": "22052041ff1c6720323f618b1271238691da1ef3fa50c997205829cc1b9ea006"
+    },
+    {
+      "path": "scripts/build-desktop.ps1",
+      "sha256": "000f87993261eb1d756329b06bd106954286f42f728af9769dc30afa810e285f"
+    },
+    {
+      "path": "scripts/package-desktop.ps1",
+      "sha256": "22eff0eadc0f3ab70520d5102fd4af8b0d2707e799cc2d6b1580fa13feb3dd79"
+    },
+    {
+      "path": "README.md",
+      "sha256": "01e1f7ac57959281f2d8b81f3367a23624ba4e5d0dd82381e4b4df65c92c986d"
+    },
+    {
+      "path": "docs/STAGE-5D-CLOSE-FIX.md",
+      "sha256": "bb461677fd6ca874a12671611cd9720b123325c6457d24df5dbb1b119a5c9eea"
+    },
+    {
+      "path": "docs/STAGE-5D-SETUP.md",
+      "sha256": "68bcc430edf027d0e6e866f7c4f9ea3d35212d9c0ccdf5812025e9f560ee01a3"
+    },
+    {
+      "path": "docs/STAGE-5E-SETUP.md",
+      "sha256": "d17157aebebd8cd7229706d21a47074499155ac1eb256ca7abea5b35ae33dd6e"
+    },
+    {
+      "path": "docs/RELEASE-README.md",
+      "sha256": "7c2aa9a1f0d871a9a9034b188c341edf2461c7183c10491b3a1843fc64c707b2"
+    },
+    {
+      "path": "docs/DESKTOP-DEVELOPMENT-PLAN.md",
+      "sha256": "ac7ec75a46b242f8c483f2433f53f4235c3bb7a6162170963a6751587e525a98"
+    }
+  ],
+  "git_diff_check_passed": true,
+  "pushed": false
+}
