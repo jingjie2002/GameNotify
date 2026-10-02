@@ -1,0 +1,189 @@
+{
+  "passed": true,
+  "checked_at_utc": "2026-09-29T06:00:19.607353+00:00",
+  "windows_build": 26200,
+  "branch": "2026-09-28",
+  "account_flows": {
+    "passed": true,
+    "checks": [
+      "bootstrap is one-time and disabled admin does not reopen setup",
+      "registration rejects role escalation, existing-player binding, admin name and weak password",
+      "registration normalization, independent player, duplicate rollback and inbox isolation",
+      "concurrent duplicate registration creates one account and concurrent players get unique IDs",
+      "old password required, confirmation policy, new login and all old account sessions invalidated",
+      "concurrent password changes cannot overwrite each other and account action throttling applies",
+      "native registration, admin password screens and minimum-size DPI verified; no password in preferences",
+      "owned QA accounts, players and notices cleaned; all preexisting IDs preserved"
+    ],
+    "runs": [
+      {
+        "mode": "bootstrap",
+        "exit_code": 0,
+        "checks": [
+          "default admin setup, validation and real login",
+          "admin old password, confirmation, change, session end and new-password login",
+          "account form secrets cleared and no standalone input windows"
+        ]
+      },
+      {
+        "mode": "player",
+        "exit_code": 0,
+        "checks": [
+          "real player registration, allocated ID, login, permissions and actual inbox delivery",
+          "duplicate player rejection and original-password login",
+          "account form secrets cleared and no standalone input windows"
+        ]
+      },
+      {
+        "mode": "dpi125",
+        "exit_code": 0,
+        "checks": [
+          "registration and login at 125-percent DPI and minimum size",
+          "account form secrets cleared and no standalone input windows"
+        ]
+      }
+    ],
+    "bootstrap_native_verified": true,
+    "preexisting_notices": 1397,
+    "preexisting_players": 3,
+    "preexisting_accounts": 0,
+    "qa_data_cleaned": true,
+    "screens": [
+      "01-default-admin-setup.png",
+      "02-admin-password-dark.png",
+      "03-change-relogin.png",
+      "04-player-registration.png",
+      "05-player-registration-success.png",
+      "06-registered-player-inbox.png",
+      "07-duplicate-player.png",
+      "dpi-login-minimum.png",
+      "dpi-register-minimum.png",
+      "minimum-window-failure.png"
+    ]
+  },
+  "ctest_passed": 6,
+  "regressions": {
+    "5B": {
+      "file": "out/stage5e/regression-5b.json",
+      "sha256": "cbf22766eb792ec4c83a506e402c52fb07c564705cf3b4397f8d6c3053315968"
+    },
+    "5C": {
+      "file": "out/stage5e/regression-5c.json",
+      "sha256": "51bdb5bc793b34fdcc57b1bf14b653b77e77928e4808fe98e10d83ae9fa87867"
+    }
+  },
+  "products": {
+    "local": {
+      "exe": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-135503\\GameNotify.exe",
+      "exit_code": 0,
+      "native_show_events": [
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 1116,
+          "height": 768
+        }
+      ],
+      "show_count": 1,
+      "scenario": "smoke"
+    },
+    "client": {
+      "exe": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-client-20260929-135344\\GameNotify.exe",
+      "exit_code": 0,
+      "native_show_events": [
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 1116,
+          "height": 768
+        }
+      ],
+      "show_count": 1,
+      "scenario": "smoke"
+    },
+    "duplicate": {
+      "exe": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-135503\\GameNotify.exe",
+      "exit_code": 0,
+      "native_show_events": [],
+      "show_count": 0,
+      "scenario": "duplicate"
+    },
+    "self-check": {
+      "exe": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-135503\\GameNotify.exe",
+      "exit_code": 0,
+      "native_show_events": [
+        {
+          "class": "Qt5152QWindowIcon",
+          "width": 1116,
+          "height": 768
+        }
+      ],
+      "show_count": 1,
+      "scenario": "self-check"
+    }
+  },
+  "packages": {
+    "local": {
+      "directory": "out/releases/GameNotify-local-20260929-135503",
+      "archive": "out/releases/GameNotify-local-20260929-135503.zip",
+      "archive_sha256": "0ed552a6d5068caa9fb8a6b95ae761b03ba046fb50b48f25857ad20037e06aa6",
+      "archive_has_db_config": false,
+      "runtime_files_verified": 65,
+      "exe_sha256": "b0b53389ea9c8fe96d81d0dcb2e0698c0aba5c70fc94b21c7cf23c924aa13bd7",
+      "configured_locally": true
+    },
+    "client": {
+      "directory": "out/releases/GameNotify-client-20260929-135344",
+      "archive": "out/releases/GameNotify-client-20260929-135344.zip",
+      "archive_sha256": "31c0bc78fcf94dfaca64b208be9414624a10226cbd4971f7afbceca8dce94e12",
+      "archive_has_db_config": false,
+      "runtime_files_verified": 56,
+      "exe_sha256": "b0b53389ea9c8fe96d81d0dcb2e0698c0aba5c70fc94b21c7cf23c924aa13bd7",
+      "configured_locally": false
+    }
+  },
+  "shortcut_target": "out/releases/GameNotify-local-20260929-135503/GameNotify.exe",
+  "database_after_cleanup": {
+    "notices": 1397,
+    "players": 3,
+    "accounts": 0
+  },
+  "qa_account_count": 0,
+  "validated_screens": [
+    "01-default-admin-setup.png",
+    "02-admin-password-dark.png",
+    "03-change-relogin.png",
+    "04-player-registration.png",
+    "05-player-registration-success.png",
+    "06-registered-player-inbox.png",
+    "07-duplicate-player.png",
+    "dpi-login-minimum.png",
+    "dpi-register-minimum.png"
+  ],
+  "local_document_links_verified": 90,
+  "source_sha256": {
+    "CMakeLists.txt": "eb91c2b804c45e8e84f43b0d634686856f04caf7b7870fc97422bccc6c10d1a7",
+    "src/auth/accounts.h": "a057545dd46c0f70523783698133858f2201cf25100c21bbab7f3cbbf113be24",
+    "src/auth/accounts.cpp": "4dffda7071b6cb1dd050966b9335567eea2de9c3561bd7ebf633e061e8628fd2",
+    "src/auth/sessions.h": "955eb6f59b593b03e5d3c4ceaada20fdd07e86b75d2369640edd7b70790d6d1a",
+    "src/auth/sessions.cpp": "765612fb73aad935caa18b55ec4cf254d3c2874ac866f8b5a17f53c8ce788a97",
+    "src/server/request_handler.cpp": "472d38922bad696836388276ac7e277d4ee6997f590ec44bf39eadd2b304dbc1",
+    "src/client/notice_client.h": "f22b6e67eeada5bd8465af35979c1282792e6ff11b72e42d2f84442838e4fa9c",
+    "src/client/notice_client.cpp": "d6a19318e3a6f4edcfec613631f598a3a7b9b3e1fb65f78f02633960cf8c8f06",
+    "src/desktop/fluent_window.h": "024cd1737630c7e3423db6130dfaeabdb19561cce39605bc6cb4123a1b95d80d",
+    "src/desktop/fluent_window.cpp": "a81abc77de88b663854285ae70e766614072d5d0ae11690afcae7b930a66b94c",
+    "src/desktop/fluent_pages.cpp": "3895650604e9866db0aaa7b94e54bcf77e7c2f8effa013f3a82bde0d7e28905f",
+    "src/desktop/fluent_accounts.cpp": "86c5215a8547b3b9d0d04c87854034ab6721e72a77d312f45b906c2cbf118742",
+    "tests/account_flows_desktop_test.cpp": "4ca5ba8ddd9a6299bf0618d3cca37a07b3e0b7799e1791d721acc4adc68b7620",
+    "tests/stage5e-account-flows-integration.py": "b19b4bc67b1b8622ec4b3d241474c59c7a70ba0732781fb28c1b3bb1e12dc653",
+    "README.md": "c38e41aaa576ee1326121ac5e798310a66de396515085e6c15bcfe08c9ca9c6e",
+    "docs/CODE-MAP.md": "371d336363514737a31ff56338f27a65c51c373d01fd5fc20c9ac2f6a8011ad9",
+    "docs/PROJECT-SPEC.md": "e46b9bd5cb92afa6f43ecb70be78a4006cca5fd4344325c31511e9f430aa7e7f",
+    "docs/DESKTOP-DEVELOPMENT-PLAN.md": "f3eee80a7cfdce669af0bbe034d4a90256949339068ede31cd050bb920b9cc20",
+    "docs/STAGE-5B-PROTOCOL.md": "164b2bab8af6dea18310ab872538cb1365ac02e37cfe2ac908c72653467dbe13",
+    "docs/STAGE-5B-SETUP.md": "17db4f90f59b345b53bb1c6da05f6f76db46bd3a42bcfc910f30766cc27af7d5",
+    "docs/STAGE-5C-SETUP.md": "3c59c07d70c7cb1a4089b7bf8e4ebfbd7c58f7557ecc5e54ef88c01348a787da",
+    "docs/STAGE-5D-SETUP.md": "c0731727b9a674ad894595144f6c223c58ded52321f582e5ec4c22f0351582ac",
+    "docs/STAGE-5E-SETUP.md": "640708778e3f36b36649e09a1309b8604bd92ca1568cde1ffb236bf2ca8c2b8f",
+    "docs/STAGE-5E-VALIDATION.md": "94d20cf5e353276652f0f0e07db66c87cd8231357b7498dac9d59e6e3ecead2d",
+    "docs/RELEASE-README.md": "c7d85083b5cef46c2364fa578da5f68c43509c5fdf7711a22983c259dffca10b"
+  }
+}

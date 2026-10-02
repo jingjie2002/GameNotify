@@ -1,0 +1,100 @@
+{
+  "verified_at_utc": "2026-09-28T09:34:03.4261578Z",
+  "source": {
+    "repository": "https://github.com/Liniyous/ElaWidgetTools",
+    "commit": "454cac2d57a47d3cc28577dc817793aec1881ca7",
+    "archive_url": "https://codeload.github.com/Liniyous/ElaWidgetTools/zip/454cac2d57a47d3cc28577dc817793aec1881ca7",
+    "archive_sha256": "028CF0537C10EA85B78A6B3626ECE9F78C058231526D61BBABBA573AE5001C87",
+    "license": "MIT"
+  },
+  "toolchain": {
+    "qt": "5.15.2",
+    "msvc": "19.44.35226.0",
+    "cmake": "3.31.6-msvc6",
+    "ninja": "1.12.1",
+    "cpp_standard": 17,
+    "configuration": "Release",
+    "architecture": "x64"
+  },
+  "reproduction_command": ".\\scripts\\verify-qt-environment.ps1 -CleanBuild",
+  "reproduction_exit_code": 0,
+  "child_process_path": "Windows/System32 only; Qt plugin path variables cleared",
+  "example_sha256": "A5B590B486A1869FC0565E980F536A6AAC2F351CC88A64C882EE3A2F70EA5DCF",
+  "runtime": {
+    "checks": [
+      {
+        "dark": false,
+        "height": 771,
+        "image": "home-light.png",
+        "page": "T_Home",
+        "passed": true,
+        "width": 1200
+      },
+      {
+        "dark": false,
+        "height": 771,
+        "image": "controls-light.png",
+        "page": "T_BaseComponents",
+        "passed": true,
+        "width": 1200
+      },
+      {
+        "dark": false,
+        "height": 771,
+        "image": "cards-light.png",
+        "page": "T_Card",
+        "passed": true,
+        "width": 1200
+      },
+      {
+        "dark": false,
+        "height": 771,
+        "image": "table-light.png",
+        "page": "T_TableView",
+        "passed": true,
+        "width": 1200
+      },
+      {
+        "dark": false,
+        "height": 771,
+        "image": "popup-light.png",
+        "page": "T_Popup",
+        "passed": true,
+        "width": 1200
+      },
+      {
+        "dark": false,
+        "height": 771,
+        "image": "settings-light.png",
+        "page": "T_Setting",
+        "passed": true,
+        "width": 1200
+      },
+      {
+        "dark": true,
+        "height": 771,
+        "image": "controls-dark.png",
+        "page": "T_BaseComponents",
+        "passed": true,
+        "width": 1200
+      },
+      {
+        "dark": false,
+        "height": 700,
+        "image": "home-resized.png",
+        "page": "T_Home",
+        "passed": true,
+        "width": 1008
+      }
+    ],
+    "device_pixel_ratio": 1,
+    "error": "",
+    "library_paths": [
+      "G:/ai编程/GameNotify/out/previews/ela-components"
+    ],
+    "passed": true,
+    "platform": "windows",
+    "pointer_bits": 64,
+    "qt_runtime": "5.15.2"
+  }
+}

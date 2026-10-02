@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import auth_test_support as auth_support
 import os
 import shutil
 import socket
@@ -24,6 +25,7 @@ def environment():
                            ("db_host", "HOST"), ("db_port", "PORT"), ("db_name", "NAME")):
         env["GAMENOTIFY_DB_" + target] = str(config[source])
     env["PATH"] = os.pathsep.join((config["qt_bin"], config["mysql_lib"], env["PATH"]))
+    auth_support.prepare_admin(env)
     return env
 
 

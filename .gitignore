@@ -5,6 +5,7 @@
 /.env
 /.env.*
 /local-config/
+/GameNotify.lnk
 *.user
 *.log
 __pycache__/

@@ -1,6 +1,7 @@
 #include "desktop/desktop_window.h"
 
 #include <QDateTimeEdit>
+#include <QComboBox>
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QHostAddress>
@@ -35,29 +36,35 @@ QString pretty(const QJsonObject& value) {
 
 }  // namespace
 
-DesktopWindow::DesktopWindow(QWidget* parent) : QWidget(parent) {
+DesktopWindow::DesktopWindow(QWidget* parent) : QWidget(parent), client_(this) {
     buildUi();
-    connect(&socket_, &QTcpSocket::connected, this, [this] {
-        setStatus(QStringLiteral("已连接到 127.0.0.1:%1").arg(socket_.peerPort()));
-        requestNotices(false);
+    clearPrivateData();
+    connect(&client_, &client::NoticeClient::connected, this, [this] {
+        setStatus(QStringLiteral("已连接，请登录应用账号"));
     });
-    connect(&socket_, &QTcpSocket::readyRead, this, [this] { readResponses(); });
-    connect(&socket_, &QTcpSocket::disconnected, this, [this] {
-        pending_.clear();
-        listBusy_ = false;
-        inboxBusy_ = false;
-        setStatus(QStringLiteral("连接已断开；可点击“连接/重连”继续"), true);
+    connect(&client_, &client::NoticeClient::response, this, &DesktopWindow::handleResponse);
+    connect(&client_, &client::NoticeClient::sessionEnded, this, [this](const QString& reason) {
+        clearPrivateData();
+        setStatus(reason, true);
     });
-    connect(&socket_, QOverload<QAbstractSocket::SocketError>::of(&QTcpSocket::error),
-            this, [this](QAbstractSocket::SocketError) {
-                setStatus(QStringLiteral("连接错误：") + socket_.errorString(), true);
+    connect(&client_, &client::NoticeClient::authenticated, this, [this](const QJsonObject& account) {
+        const bool admin = account.value("role").toString() == "admin";
+        identity_->setText(account.value("display_name").toString() + (admin ? QStringLiteral(" · 管理员") : QStringLiteral(" · 玩家")));
+        password_->clear();
+        tabs_->setTabEnabled(0, admin);
+        tabs_->setTabEnabled(1, true);
+        tabs_->setCurrentIndex(admin ? 0 : 1);
+        inbox_->setColumnHidden(1, !admin);
+        playerId_->setReadOnly(!admin);
+        if (!admin) playerId_->setText(account.value("player_id").toString());
+        if (admin) requestNotices(false); else requestInbox(false);
+    });
+    connect(&client_, &client::NoticeClient::transportError, this, [this](const QString& error) {
+                setStatus(QStringLiteral("连接／请求错误：") + error, true);
             });
 }
 
-DesktopWindow::~DesktopWindow() {
-    QObject::disconnect(&socket_, nullptr, this, nullptr);
-    socket_.abort();
-}
+DesktopWindow::~DesktopWindow() { QObject::disconnect(&client_, nullptr, this, nullptr); }
 
 void DesktopWindow::buildUi() {
     setWindowTitle(QStringLiteral("GameNotify · 游戏活动通知"));
@@ -83,7 +90,36 @@ void DesktopWindow::buildUi() {
         connectToServer(static_cast<quint16>(port_->value()));
     });
 
+    auto* loginRow = new QHBoxLayout;
+    username_ = new QLineEdit;
+    username_->setObjectName("accountUsername");
+    username_->setPlaceholderText(QStringLiteral("应用账号"));
+    password_ = new QLineEdit;
+    password_->setObjectName("accountPassword");
+    password_->setEchoMode(QLineEdit::Password);
+    password_->setPlaceholderText(QStringLiteral("应用账号密码"));
+    role_ = new QComboBox;
+    role_->setObjectName("accountRole");
+    role_->addItem(QStringLiteral("管理员"), "admin");
+    role_->addItem(QStringLiteral("玩家"), "player");
+    auto* loginButton = new QPushButton(QStringLiteral("登录"));
+    loginButton->setObjectName("loginButton");
+    auto* logoutButton = new QPushButton(QStringLiteral("退出登录"));
+    logoutButton->setObjectName("logoutButton");
+    identity_ = new QLabel(QStringLiteral("尚未登录"));
+    identity_->setObjectName("accountIdentity");
+    loginRow->addWidget(username_);
+    loginRow->addWidget(password_);
+    loginRow->addWidget(role_);
+    loginRow->addWidget(loginButton);
+    loginRow->addWidget(logoutButton);
+    loginRow->addWidget(identity_);
+    root->addLayout(loginRow);
+    connect(loginButton, &QPushButton::clicked, this, [this] { login(username_->text(), password_->text(), role_->currentData().toString()); });
+    connect(password_, &QLineEdit::returnPressed, loginButton, &QPushButton::click);
+    connect(logoutButton, &QPushButton::clicked, this, [this] { client_.logout(); });
     auto* tabs = new QTabWidget;
+    tabs_ = tabs;
     tabs->setObjectName(QStringLiteral("mainTabs"));
     root->addWidget(tabs, 1);
     auto* noticesPage = new QWidget;
@@ -218,41 +254,41 @@ void DesktopWindow::setStatus(const QString& message, bool error) {
 }
 
 void DesktopWindow::connectToServer(quint16 port) {
-    socket_.abort();
-    decoder_ = protocol::FrameDecoder{};
-    pending_.clear();
-    listBusy_ = false;
-    inboxBusy_ = false;
+    client_.connectToServer(port);
     setStatus(QStringLiteral("正在连接…"));
-    socket_.connectToHost(QHostAddress::LocalHost, port);
 }
 
-bool DesktopWindow::sendRequest(const QString& op, const QJsonObject& data,
-                                const QString& requestId) {
-    if (socket_.state() != QAbstractSocket::ConnectedState) {
-        setStatus(QStringLiteral("尚未连接服务端"), true);
-        return false;
-    }
-    const QString id = requestId.isEmpty() ? freshId() : requestId;
-    if (pending_.contains(id)) {
-        setStatus(QStringLiteral("该请求 ID 正在处理中；请等待响应后再试"), true);
-        return false;
-    }
-    const QJsonObject request{{QStringLiteral("request_id"), id},
-                              {QStringLiteral("op"), op}, {QStringLiteral("data"), data}};
-    const QByteArray payload = QJsonDocument(request).toJson(QJsonDocument::Compact);
-    QByteArray framed;
-    try {
-        framed = protocol::encodeFrame(payload);
-    } catch (const std::invalid_argument&) {
-        setStatus(QStringLiteral("请求超过 1 MiB 协议上限"), true);
-        return false;
-    }
-    if (socket_.write(framed) < 0) {
-        setStatus(QStringLiteral("发送失败：") + socket_.errorString(), true);
-        return false;
-    }
-    pending_.insert(id, op);
+bool DesktopWindow::login(const QString& username, const QString& password, const QString& role) {
+    return client_.login(username, password, role);
+}
+
+void DesktopWindow::clearPrivateData() {
+    listBusy_ = false;
+    inboxBusy_ = false;
+    listCursor_.clear();
+    inboxCursor_.clear();
+    inboxPlayer_.clear();
+    notices_->setRowCount(0);
+    inbox_->setRowCount(0);
+    detail_->clear();
+    messageBody_->clear();
+    title_->clear();
+    body_->clear();
+    noticeId_->clear();
+    playerId_->clear();
+    password_->clear();
+    players_->setText(QStringLiteral("1001, 1002"));
+    requestId_->setText(freshId());
+    identity_->setText(QStringLiteral("尚未登录"));
+    tabs_->setTabEnabled(0, false);
+    tabs_->setTabEnabled(1, false);
+    noticesMore_->setEnabled(false);
+    inboxMore_->setEnabled(false);
+}
+
+bool DesktopWindow::sendRequest(const QString& op, const QJsonObject& data, const QString& requestId) {
+    const QString id = client_.request(op, data, requestId);
+    if (id.isEmpty()) return false;
     setStatus(QStringLiteral("请求已发送：") + op);
     return true;
 }
@@ -298,39 +334,13 @@ void DesktopWindow::requestNotices(bool more) {
 void DesktopWindow::requestInbox(bool more) {
     if (inboxBusy_ || (more && inboxCursor_.isEmpty())) return;
     if (!more) inboxPlayer_ = playerId_->text().trimmed();
-    QJsonObject data{{QStringLiteral("player_id"), inboxPlayer_},
-                     {QStringLiteral("limit"), 30}};
+    const bool admin = client_.account().value("role").toString() == "admin";
+    QJsonObject data{{QStringLiteral("limit"), 30}};
+    if (admin) data.insert(QStringLiteral("player_id"), inboxPlayer_);
     if (more) data.insert(QStringLiteral("before_id"), inboxCursor_);
     inboxBusy_ = true;
     inboxMorePending_ = more;
-    if (!sendRequest(QStringLiteral("list_inbox"), data)) inboxBusy_ = false;
-}
-
-void DesktopWindow::readResponses() {
-    QString error;
-    if (!decoder_.append(socket_.readAll(), &error)) {
-        setStatus(QStringLiteral("响应超出缓冲区：") + error, true);
-        socket_.abort();
-        return;
-    }
-    while (true) {
-        error.clear();
-        const auto payload = decoder_.take(&error);
-        if (!error.isEmpty()) {
-            setStatus(QStringLiteral("响应帧错误：") + error, true);
-            socket_.abort();
-            return;
-        }
-        if (!payload) return;
-        QJsonParseError parseError;
-        const QJsonDocument document = QJsonDocument::fromJson(*payload, &parseError);
-        if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-            setStatus(QStringLiteral("服务端返回了无效 JSON"), true);
-            socket_.abort();
-            return;
-        }
-        handleResponse(document.object());
-    }
+    if (!sendRequest(admin ? QStringLiteral("list_inbox") : QStringLiteral("list_my_inbox"), data)) inboxBusy_ = false;
 }
 
 void DesktopWindow::showNotice(const QJsonObject& notice) {
@@ -338,15 +348,10 @@ void DesktopWindow::showNotice(const QJsonObject& notice) {
     noticeId_->setText(notice.value(QStringLiteral("id")).toString());
 }
 
-void DesktopWindow::handleResponse(const QJsonObject& response) {
-    const QString id = response.value(QStringLiteral("request_id")).toString();
-    const QString op = pending_.take(id);
-    if (op.isEmpty()) {
-        setStatus(QStringLiteral("收到无法匹配的响应"), true);
-        return;
-    }
+void DesktopWindow::handleResponse(const QString& op, const QJsonObject& response) {
+    if (op == QStringLiteral("logout")) return;
     if (op == QStringLiteral("list_notices")) listBusy_ = false;
-    if (op == QStringLiteral("list_inbox")) inboxBusy_ = false;
+    if (op == QStringLiteral("list_inbox") || op == QStringLiteral("list_my_inbox")) inboxBusy_ = false;
     if (!response.value(QStringLiteral("ok")).toBool()) {
         setStatus(QStringLiteral("错误 [%1] %2").arg(response.value(QStringLiteral("code")).toString(),
             response.value(QStringLiteral("message")).toString()), true);
@@ -369,7 +374,7 @@ void DesktopWindow::handleResponse(const QJsonObject& response) {
             ? data.value(QStringLiteral("next_before_id")).toString() : QString();
         noticesMore_->setEnabled(!listCursor_.isEmpty());
         setStatus(QStringLiteral("任务列表已更新"));
-    } else if (op == QStringLiteral("list_inbox")) {
+    } else if (op == QStringLiteral("list_inbox") || op == QStringLiteral("list_my_inbox")) {
         if (!inboxMorePending_) inbox_->setRowCount(0);
         for (const QJsonValue& value : data.value(QStringLiteral("messages")).toArray()) {
             const QJsonObject message = value.toObject();

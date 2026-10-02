@@ -1,6 +1,7 @@
 """Process-level checks against the dedicated local GameNotify MySQL database."""
 
 import json
+import auth_test_support as auth_support
 import os
 import signal
 import socket
@@ -46,16 +47,14 @@ def request(op, data):
 
 
 def exchange(peer, value):
-    peer.sendall(frame(value))
+    peer.sendall(frame(auth_support.bind(peer, value)))
     result = receive(peer)
     assert result["request_id"] == value["request_id"], result
     return result
 
 
 def peer_at(port):
-    peer = socket.create_connection(("127.0.0.1", port), timeout=15)
-    peer.settimeout(15)
-    return peer
+    return auth_support.peer_at(port)
 
 
 def iso_at(when):
@@ -120,6 +119,7 @@ def main():
         GAMENOTIFY_DB_NAME=str(config["db_name"]),
     )
     env["PATH"] = os.pathsep.join((str(config["qt_bin"]), str(config["mysql_lib"]), env["PATH"]))
+    auth_support.prepare_admin(env)
 
     direct = subprocess.run(
         [str(BUSINESS_TEST)], cwd=ROOT, env=env,
@@ -156,19 +156,23 @@ def main():
                 "execute_at": iso_at(datetime.now(timezone.utc) + timedelta(days=1)),
                 "player_ids": ["1001"],
             })
-            with peer_at(port) as dropped:
-                dropped.sendall(frame(lost_request))
-                dropped.shutdown(socket.SHUT_WR)
-            lost_id = None
-            deadline = time.monotonic() + 5
-            while time.monotonic() < deadline and lost_id is None:
-                listed = exchange(peer, request("list_notices", {"limit": 100}))
-                assert listed["ok"], listed
-                lost_id = next((item["id"] for item in listed["data"]["notices"]
-                                if item["request_id"] == lost_request["request_id"]), None)
-                if lost_id is None:
-                    time.sleep(0.1)
-            assert lost_id is not None, "create was not committed after client disconnected"
+            # Keep the authenticated connection alive until commit, then discard its unread response.
+            # Disconnect now revokes requests that have not passed the session gate.
+            dropped = peer_at(port)
+            try:
+                dropped.sendall(frame(auth_support.bind(dropped, lost_request)))
+                lost_id = None
+                deadline = time.monotonic() + 5
+                while time.monotonic() < deadline and lost_id is None:
+                    listed = exchange(peer, request("list_notices", {"limit": 100}))
+                    assert listed["ok"], listed
+                    lost_id = next((item["id"] for item in listed["data"]["notices"]
+                                    if item["request_id"] == lost_request["request_id"]), None)
+                    if lost_id is None:
+                        time.sleep(0.1)
+                assert lost_id is not None, "create was not committed before discarding response"
+            finally:
+                dropped.close()
 
             locked_id = create_notice(
                 peer, "阶段三队列容量", datetime.now(timezone.utc) + timedelta(days=1)
@@ -181,7 +185,7 @@ def main():
             try:
                 assert holder.stdout.readline().strip() == "LOCKED", "test row lock was not acquired"
                 queued = [request("cancel_notice", {"notice_id": locked_id}) for _ in range(65)]
-                peer.sendall(b"".join(frame(item) for item in queued))
+                peer.sendall(b"".join(frame(auth_support.bind(peer, item)) for item in queued))
                 responses = [receive(peer) for _ in queued]
                 assert {item["request_id"] for item in responses} == {
                     item["request_id"] for item in queued
@@ -216,7 +220,7 @@ def main():
             try:
                 assert holder.stdout.readline().strip() == "LOCKED", "shutdown lock was not acquired"
                 queued = [request("cancel_notice", {"notice_id": shutdown_id}) for _ in range(65)]
-                peer.sendall(b"".join(frame(item) for item in queued))
+                peer.sendall(b"".join(frame(auth_support.bind(peer, item)) for item in queued))
                 assert receive(peer)["code"] == "SERVER_BUSY", "shutdown queue was not saturated"
                 started = time.monotonic()
                 stop_gracefully(server)

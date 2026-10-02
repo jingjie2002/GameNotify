@@ -1,0 +1,58 @@
+[
+  {
+    "file": "Qt-LGPL3.txt",
+    "url": "https://raw.githubusercontent.com/qt/qtbase/v5.15.2/LICENSE.LGPL3",
+    "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+  },
+  {
+    "file": "Qt-GPL3.txt",
+    "url": "https://raw.githubusercontent.com/qt/qtbase/v5.15.2/LICENSE.GPL3",
+    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+  },
+  {
+    "file": "Qt-ANGLE.txt",
+    "url": "https://raw.githubusercontent.com/qt/qtbase/v5.15.2/src/3rdparty/angle/LICENSE",
+    "sha256": "77af9c9fc2710ee66b8282291a9392a9a61f1d5b3ad6e478d0b6c544de5f9aca"
+  },
+  {
+    "file": "Qt-WebP.txt",
+    "url": "https://raw.githubusercontent.com/qt/qtimageformats/v5.15.2/src/3rdparty/libwebp/COPYING",
+    "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf"
+  },
+  {
+    "file": "Qt-HarfBuzz.txt",
+    "url": "https://raw.githubusercontent.com/qt/qtbase/v5.15.2/src/3rdparty/harfbuzz-ng/COPYING",
+    "sha256": "2a886915de4f296cdae5ed67064f86dba01d0c55286d86e8487f2a5caaf40216"
+  },
+  {
+    "file": "OpenSSL.txt",
+    "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.0.16/LICENSE.txt",
+    "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+  },
+  {
+    "file": "libpng.txt",
+    "url": "https://raw.githubusercontent.com/pnggroup/libpng/v1.6.39/LICENSE",
+    "sha256": "dfe5a536b0e5a531f844fb9c101a3089aca60772a503893b8e15f9457e369960"
+  },
+  {
+    "file": "zstd.txt",
+    "url": "https://raw.githubusercontent.com/facebook/zstd/v1.5.6/LICENSE",
+    "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+  },
+  {
+    "file": "zlib.txt",
+    "url": "https://raw.githubusercontent.com/madler/zlib/v1.2.13/LICENSE",
+    "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243"
+  },
+  {
+    "file": "IJG-JPEG.txt",
+    "url": "https://www.ijg.org/files/jpegsrc.v9e.tar.gz",
+    "archive_member": "jpeg-9e/README",
+    "sha256": "50c1c5978d490c7f13062d91c4b89affc83774f87bc4568a714f748b62a5b216"
+  },
+  {
+    "file": "MSVC-Runtime.docx",
+    "url": "https://visualstudio.microsoft.com/wp-content/uploads/2021/09/Visual-C-Runtime-2015-2022-License-1.docx",
+    "sha256": "f1e3d56ceb2ad68aae0711b910375009e651ac5530fa0760f0dea6e81e54fae1"
+  }
+]

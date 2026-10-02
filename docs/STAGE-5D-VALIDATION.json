@@ -1,0 +1,631 @@
+{
+  "passed": true,
+  "date": "2026-09-29",
+  "created_utc": "2026-09-28T19:34:01.077271+00:00",
+  "branch": "2026-09-28",
+  "environment": {
+    "windows": "11 x64 Build 26200",
+    "qt": "5.15.2 Release",
+    "mysql": "8.0.42",
+    "ela_commit": "454cac2d57a47d3cc28577dc817793aec1881ca7"
+  },
+  "release_checks": [
+    "both archives omit local DB config; client package has no service/MySQL files",
+    "both packaged GUI entries load with only Windows directories on PATH",
+    "hidden owned service, real administrator create and player reading",
+    "tray hide/return/minimize and actual duplicate entry preserve one session/service",
+    "confirmed exit gracefully stops owned service with future notice preserved",
+    "actual product duplicate, restart overdue delivery and parent-death service cleanup",
+    "client-only runtime logs in without DB config; exit leaves independent service running",
+    "client-only runtime logs in without DB config; exit leaves independent service running",
+    "native startup failure visible and owned process reclaimed",
+    "native startup failure visible and owned process reclaimed",
+    "native startup failure visible and owned process reclaimed",
+    "native startup failure visible and owned process reclaimed",
+    "native startup failure visible and owned process reclaimed",
+    "startup timeout and bounded cleanup of an unresponsive owned service",
+    "readable occupied-port/DB/missing-config/offline failures and repaired real entry",
+    "isolated release QA data cleaned and existing notice IDs retained"
+  ],
+  "release_integration": {
+    "passed": true,
+    "runs": [
+      {
+        "mode": "owned",
+        "expected_error": null,
+        "exit_code": 0,
+        "checks": [
+          "hidden owned service, real administrator create and player reading",
+          "tray hide/return/minimize and actual duplicate entry preserve one session/service",
+          "confirmed exit gracefully stops owned service with future notice preserved"
+        ]
+      },
+      {
+        "mode": "reuse",
+        "expected_error": null,
+        "exit_code": 0,
+        "checks": [
+          "client-only runtime logs in without DB config; exit leaves independent service running"
+        ]
+      },
+      {
+        "mode": "no-tray",
+        "expected_error": null,
+        "exit_code": 0,
+        "checks": [
+          "client-only runtime logs in without DB config; exit leaves independent service running"
+        ]
+      },
+      {
+        "mode": "failure",
+        "expected_error": "端口",
+        "exit_code": 0,
+        "checks": [
+          "native startup failure visible and owned process reclaimed"
+        ]
+      },
+      {
+        "mode": "failure",
+        "expected_error": "数据库",
+        "exit_code": 0,
+        "checks": [
+          "native startup failure visible and owned process reclaimed"
+        ]
+      },
+      {
+        "mode": "failure",
+        "expected_error": "配置",
+        "exit_code": 0,
+        "checks": [
+          "native startup failure visible and owned process reclaimed"
+        ]
+      },
+      {
+        "mode": "failure",
+        "expected_error": "尚未启动",
+        "exit_code": 0,
+        "checks": [
+          "native startup failure visible and owned process reclaimed"
+        ]
+      },
+      {
+        "mode": "failure",
+        "expected_error": "超时",
+        "exit_code": 0,
+        "checks": [
+          "native startup failure visible and owned process reclaimed"
+        ]
+      }
+    ],
+    "clean_windows_path": true,
+    "archives_without_local_db_config": true,
+    "client_has_no_service_or_mysql": true,
+    "normal_and_parent_death_cleanup": true,
+    "overdue_recovery_single_message": true,
+    "qa_data_cleaned": true,
+    "preexisting_notices": 1397,
+    "screens": [
+      "01-unified-login.png",
+      "02-unified-admin.png",
+      "03-unified-player.png",
+      "04-runtime-settings.png",
+      "05-pending-before-exit.png",
+      "06-reused-login.png",
+      "07-reused-settings.png",
+      "08-no-tray-fallback.png"
+    ]
+  },
+  "ctest": {
+    "passed": true,
+    "tests": 6
+  },
+  "auth_regression": {
+    "passed": true,
+    "groups": 13
+  },
+  "native_regression": {
+    "passed": true,
+    "runs": [
+      {
+        "mode": "flow",
+        "exit_code": 0,
+        "checks": [
+          "native login failures and role entry",
+          "real task search, filtering, cursor paging and late query isolation",
+          "real create, UTF8 validation, draft preservation, automatic delivery and visible execution timeline",
+          "native cancellation confirmation and terminal-state filtering",
+          "administrator diagnosis, message source and live status actions",
+          "native theme, materials, image validation/cache/loss, density, animation, wheel scrolling and resize",
+          "player-only pages, reading, private health and account-specific preference reset",
+          "role switching, non-target isolation, exactly-once delivery and account invalidation",
+          "real offline state and reconnect",
+          "native desktop flow complete"
+        ]
+      },
+      {
+        "mode": "dpi125",
+        "exit_code": 0,
+        "checks": [
+          "125 percent DPI native layout"
+        ]
+      },
+      {
+        "mode": "materials",
+        "exit_code": 0,
+        "checks": [
+          "Mica and Acrylic attempted on native Windows; opaque local background retained; ordinary fallback usable"
+        ]
+      },
+      {
+        "mode": "committed_response_loss",
+        "exit_code": 0,
+        "checks": [
+          "committed response loss clears view; same-account scheduled retry preserves request/content and confirms original notice"
+        ]
+      },
+      {
+        "mode": "redis_outage",
+        "exit_code": 0,
+        "checks": [
+          "live Redis outage visible and real native create-to-player delivery via MySQL fallback"
+        ]
+      }
+    ],
+    "preexisting_notices": 1397,
+    "qa_data_cleaned": true,
+    "no_credentials_in_preferences": true,
+    "screens": [
+      "01-login-light.png",
+      "02-login-error.png",
+      "03-admin-tasks-light.png",
+      "04-task-empty.png",
+      "05-task-query-error.png",
+      "06-admin-create-light.png",
+      "07-task-detail.png",
+      "08-task-canceled.png",
+      "09-admin-diagnosis.png",
+      "10-admin-health.png",
+      "11-settings-dark-glass.png",
+      "12-settings-1024-bottom.png",
+      "13-settings-1280-bottom.png",
+      "14-admin-custom-background.png",
+      "15-player-inbox-light.png",
+      "16-player-health.png",
+      "17-player-inbox-dark-glass.png",
+      "18-player-empty.png",
+      "19-session-invalid.png",
+      "20-service-offline.png",
+      "21-create-actions-visible.png",
+      "22-background-cache-missing.png",
+      "dpi-admin-create.png",
+      "dpi-admin-tasks.png",
+      "dpi-login.png",
+      "dpi-player-inbox.png",
+      "dpi-settings.png",
+      "redis-fallback.png",
+      "redis-healthy.png",
+      "redis-player-receipt.png",
+      "retry-reconnected-draft.png",
+      "system-acrylic.png",
+      "system-mica.png",
+      "system-normal-fallback.png"
+    ]
+  },
+  "console_shutdown": {
+    "passed": true,
+    "ctrl_break_exit_code": 0,
+    "created_database_fixtures": false
+  },
+  "packages": [
+    {
+      "profile": "local",
+      "directory": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-032615",
+      "archive": {
+        "path": "out/releases/GameNotify-local-20260929-032615.zip",
+        "bytes": 35380629,
+        "sha256": "c8a2f223dfab3ffcb66bbd064f993e59fa55e40f22b3dfc514a5808c710ce019"
+      },
+      "entry": {
+        "path": "out/releases/GameNotify-local-20260929-032615/GameNotify.exe",
+        "bytes": 462848,
+        "sha256": "62abf7133f0f348d58f02a26c54fa2b8ece7ae0f1a3e7c48886044217d2cf563"
+      },
+      "pe": {
+        "subsystem": 2,
+        "imports": [
+          "Qt5Network_conda.dll",
+          "Qt5Widgets_conda.dll",
+          "Qt5Gui_conda.dll",
+          "Qt5Core_conda.dll",
+          "ElaWidgetTools.dll",
+          "USER32.dll",
+          "KERNEL32.dll",
+          "MSVCP140.dll",
+          "VCRUNTIME140_1.dll",
+          "VCRUNTIME140.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-math-l1-1-0.dll",
+          "api-ms-win-crt-stdio-l1-1-0.dll",
+          "api-ms-win-crt-locale-l1-1-0.dll",
+          "SHELL32.dll"
+        ]
+      },
+      "manifest": {
+        "path": "out/releases/GameNotify-local-20260929-032615/runtime-manifest.json",
+        "bytes": 11904,
+        "sha256": "de492842582ceff977ac169a14b654bb1c81a37e1dfa2aca4bd39aff2d8a7278"
+      },
+      "files_verified": 65,
+      "binary_files_identical_to_tested_release": 39,
+      "clean_windows_path_smoke_exit": 0,
+      "archive_omits_local_db_config": true,
+      "configured_locally": true
+    },
+    {
+      "profile": "client",
+      "directory": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-client-20260929-032711",
+      "archive": {
+        "path": "out/releases/GameNotify-client-20260929-032711.zip",
+        "bytes": 33161934,
+        "sha256": "01e2cdcbe51fa90fc3e3ba19b31780835d72e3dcfb2a717f8c6b60bd7cc4d4bd"
+      },
+      "entry": {
+        "path": "out/releases/GameNotify-client-20260929-032711/GameNotify.exe",
+        "bytes": 462848,
+        "sha256": "62abf7133f0f348d58f02a26c54fa2b8ece7ae0f1a3e7c48886044217d2cf563"
+      },
+      "pe": {
+        "subsystem": 2,
+        "imports": [
+          "Qt5Network_conda.dll",
+          "Qt5Widgets_conda.dll",
+          "Qt5Gui_conda.dll",
+          "Qt5Core_conda.dll",
+          "ElaWidgetTools.dll",
+          "USER32.dll",
+          "KERNEL32.dll",
+          "MSVCP140.dll",
+          "VCRUNTIME140_1.dll",
+          "VCRUNTIME140.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-math-l1-1-0.dll",
+          "api-ms-win-crt-stdio-l1-1-0.dll",
+          "api-ms-win-crt-locale-l1-1-0.dll",
+          "SHELL32.dll"
+        ]
+      },
+      "manifest": {
+        "path": "out/releases/GameNotify-client-20260929-032711/runtime-manifest.json",
+        "bytes": 10317,
+        "sha256": "7e3edede406119fb4988d367bfcf90063311e0544b24197dd2bffb7f53c6a29a"
+      },
+      "files_verified": 56,
+      "binary_files_identical_to_tested_release": 36,
+      "clean_windows_path_smoke_exit": 0,
+      "archive_omits_local_db_config": true,
+      "configured_locally": false
+    }
+  ],
+  "shortcut": {
+    "icon": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-032615\\GameNotify.exe,0",
+    "working_directory": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-032615",
+    "target": "G:\\ai编程\\GameNotify\\out\\releases\\GameNotify-local-20260929-032615\\GameNotify.exe",
+    "powershell_syntax_errors": 0,
+    "passed": true
+  },
+  "final_checks": {
+    "documents": 10,
+    "local_links": 86,
+    "python_files_compiled": 5,
+    "git_diff_check": true,
+    "local_config_output_shortcut_ignored": true,
+    "old_b_design_unchanged": true
+  },
+  "enabled_application_account_counts": [],
+  "screens": [
+    {
+      "path": "out/stage5d/screens/01-unified-login.png",
+      "bytes": 65053,
+      "sha256": "fec833fabb03cfa26daa8ecab82ca6be5a2bfca90781fa6d345eea1515668fb4",
+      "width": 1100,
+      "height": 760
+    },
+    {
+      "path": "out/stage5d/screens/02-unified-admin.png",
+      "bytes": 88160,
+      "sha256": "40b0d8a7262fff2c0a022b34c750e962286f2009e8b7d3082072a07efdc77b69",
+      "width": 1100,
+      "height": 760
+    },
+    {
+      "path": "out/stage5d/screens/03-unified-player.png",
+      "bytes": 78900,
+      "sha256": "0896ff5070f675f49217f645eb1f93b17b56c5ca60675974f11ed046d2910bd0",
+      "width": 1100,
+      "height": 760
+    },
+    {
+      "path": "out/stage5d/screens/04-runtime-settings.png",
+      "bytes": 70533,
+      "sha256": "6063dc7cff427d28ab2cc1364e29be06174216d63e5ece9c85b0691cb9ddd3b9",
+      "width": 1100,
+      "height": 760
+    },
+    {
+      "path": "out/stage5d/screens/05-pending-before-exit.png",
+      "bytes": 91406,
+      "sha256": "5ccc63a2b2c7f7b43eec8327c73bc9012de692257c4bde9584c17fdc26a1cf8c",
+      "width": 1100,
+      "height": 760
+    },
+    {
+      "path": "out/stage5d/screens/06-reused-login.png",
+      "bytes": 65053,
+      "sha256": "fec833fabb03cfa26daa8ecab82ca6be5a2bfca90781fa6d345eea1515668fb4",
+      "width": 1100,
+      "height": 760
+    },
+    {
+      "path": "out/stage5d/screens/07-reused-settings.png",
+      "bytes": 69729,
+      "sha256": "f987c0102021954266a3b34866c9605ff807d1cc33d56270cd4685915ae2f1cc",
+      "width": 1100,
+      "height": 760
+    },
+    {
+      "path": "out/stage5d/screens/08-no-tray-fallback.png",
+      "bytes": 69729,
+      "sha256": "f987c0102021954266a3b34866c9605ff807d1cc33d56270cd4685915ae2f1cc",
+      "width": 1100,
+      "height": 760
+    }
+  ],
+  "sources": [
+    {
+      "path": "CMakeLists.txt",
+      "bytes": 10498,
+      "sha256": "a6a35ddc8c541babad69b7830adb417ed4a0e5eea0ec307bd056c50597b21026"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 111,
+      "sha256": "274568f843dc69a93015f9454f5e4e57426af5d4288fb98568b9c65b528bc524"
+    },
+    {
+      "path": "src/server/main.cpp",
+      "bytes": 4326,
+      "sha256": "df90010f5ffdfd06956688df641732f1f3abe0333f2c5e3e4b357c808e26aebb"
+    },
+    {
+      "path": "src/server/request_handler.cpp",
+      "bytes": 10882,
+      "sha256": "46dcf86238b9fbb72b4c1f96a261772a8626dd1f3572c859fcb324bec8b5ff8f"
+    },
+    {
+      "path": "src/desktop/fluent_window.cpp",
+      "bytes": 34575,
+      "sha256": "7173632b88111636f8c30667a80bef5efd9ec75aee65785b0735d4921efbb469"
+    },
+    {
+      "path": "src/desktop/fluent_window.h",
+      "bytes": 7071,
+      "sha256": "116e982758b3f57a1680304cc6bfe8f9042f3e6c46456acf3b503c6070b38d36"
+    },
+    {
+      "path": "src/desktop/fluent_pages.cpp",
+      "bytes": 30838,
+      "sha256": "92ea68c1eb7847262cc214e7e8b2cc91560819ba6c4d023550767144a20b2aef"
+    },
+    {
+      "path": "scripts/build-desktop.ps1",
+      "bytes": 3544,
+      "sha256": "000f87993261eb1d756329b06bd106954286f42f728af9769dc30afa810e285f"
+    },
+    {
+      "path": "scripts/package-desktop.ps1",
+      "bytes": 9721,
+      "sha256": "22eff0eadc0f3ab70520d5102fd4af8b0d2707e799cc2d6b1580fa13feb3dd79"
+    },
+    {
+      "path": "scripts/manage-accounts.ps1",
+      "bytes": 3040,
+      "sha256": "f242908f9f28b4f5ee383c14f6732389c363f408bc1c8f0d3261c54a8f3e2458"
+    },
+    {
+      "path": "db/client-config.example.json",
+      "bytes": 58,
+      "sha256": "771daa4e0795f7ed003faf43c75bab6b53590b120525e2b56ef4cfe622b20cb8"
+    },
+    {
+      "path": "tests/launcher_lifecycle_test.cpp",
+      "bytes": 10459,
+      "sha256": "21bea8d61c5887847050ee7a83f46cb7ad1d578beead8464df16e3f421885400"
+    },
+    {
+      "path": "tests/runtime_config_test.cpp",
+      "bytes": 2055,
+      "sha256": "c0adce7978adcde4a91170c4df84c5a28a2888f47c63730791c74d0fb7f749c0"
+    },
+    {
+      "path": "tests/unresponsive_service_test.cpp",
+      "bytes": 271,
+      "sha256": "5ae4083af5824ab862fd8436e7199f213b97b6ae9faecea411bbd786584e214b"
+    },
+    {
+      "path": "tests/stage5d-release-integration.py",
+      "bytes": 12002,
+      "sha256": "0fbc30998c2a9cd201b25073f839e83c6f5742fb8f9f95a2136314638d75ac43"
+    },
+    {
+      "path": "tools/icon_builder.cpp",
+      "bytes": 268,
+      "sha256": "2030b5100e63fa7eeee12bfac2e4a05620cda53a6dc7ba4a356b8662708d67f4"
+    },
+    {
+      "path": "tools/fetch-runtime-licenses.py",
+      "bytes": 2890,
+      "sha256": "873dd5ee14ff9b9174d66c74e520cc1430696a1d7182785d8bb40a2af81aab2f"
+    },
+    {
+      "path": "tools/THIRD-PARTY-NOTICES.md",
+      "bytes": 2033,
+      "sha256": "308387fa8e96ae56fcf23af5e888e8cd7474b22a8c8b4a7b1ebe09d5fde34ff0"
+    },
+    {
+      "path": "tools/runtime-licenses/sources.json",
+      "bytes": 2349,
+      "sha256": "bb3fff87b2467e0cb3235f448fb9ff831e6547a4918a5c4ac813849d3ec0a7cf"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6199,
+      "sha256": "04245fc777f7944e101dcfc661c8847cf7151230ff36988539601d8febb0a9c8"
+    },
+    {
+      "path": "docs/CODE-MAP.md",
+      "bytes": 4387,
+      "sha256": "a77ccf75fe2237cf26329c46e608143eacaf13a8d5245f56e39e454f6d0adb70"
+    },
+    {
+      "path": "docs/PROJECT-SPEC.md",
+      "bytes": 10055,
+      "sha256": "b51845393e052af761d84f24e837c0d150a8e235c356f2018a70fee301b07d87"
+    },
+    {
+      "path": "docs/DESKTOP-DEVELOPMENT-PLAN.md",
+      "bytes": 15145,
+      "sha256": "467a04c796d84839767401228c05028a969dab8ec03eb997fb43b987f32741b3"
+    },
+    {
+      "path": "docs/STAGE-5B-SETUP.md",
+      "bytes": 4873,
+      "sha256": "f1f52590650c8abb6c9cb7d569a68bd5d3ebf5d6a4a85f0e6b2e66ab7713cde8"
+    },
+    {
+      "path": "docs/STAGE-5B-PROTOCOL.md",
+      "bytes": 9415,
+      "sha256": "16360ce99646317e2fa85c98d28a457281e09a37374693e7cf4d149a855e4d35"
+    },
+    {
+      "path": "docs/STAGE-5C-SETUP.md",
+      "bytes": 6358,
+      "sha256": "03579294ba22abc1fc49e05ef264a2d2a6117a44a37bc593e9a9e67ac722c362"
+    },
+    {
+      "path": "docs/STAGE-5D-SETUP.md",
+      "bytes": 5766,
+      "sha256": "db3f1990b2aaf5698722cc793bd25b9a02c074c2ef77c186af55c8a1cd1de548"
+    },
+    {
+      "path": "docs/STAGE-5D-VALIDATION.md",
+      "bytes": 6823,
+      "sha256": "42edb6532cd0dc6b79cc1249bcfd4e08198e151b588ae7acbf5711ab310062dd"
+    },
+    {
+      "path": "docs/RELEASE-README.md",
+      "bytes": 2812,
+      "sha256": "94e6919ab36dfa04f397b4db1c72c53f30f911040cceb9889151dea956267e32"
+    },
+    {
+      "path": "src/launcher/desktop_runtime.cpp",
+      "bytes": 11668,
+      "sha256": "5f706367a5927ac9cc31edb486ff5f62aaeee8a1ab1193c8e99b6298b6729a3a"
+    },
+    {
+      "path": "src/launcher/desktop_runtime.h",
+      "bytes": 2101,
+      "sha256": "4c94d7c5c073687a62c1c48611cf77db785436459f929a92041f39cf9667894e"
+    },
+    {
+      "path": "src/launcher/GameNotify.rc.in",
+      "bytes": 645,
+      "sha256": "3b6244754c4f4738bdb54306c96cd63b8c68ec12ecaae26b42ad7cec3347e6a5"
+    },
+    {
+      "path": "src/launcher/icon.cpp",
+      "bytes": 595,
+      "sha256": "f134b9f247386ef1da8862927c8f2290f50954dc94a89fe22c234ad2061f9f72"
+    },
+    {
+      "path": "src/launcher/icon.h",
+      "bytes": 90,
+      "sha256": "4abd6d9959cd113dd7473cae710f1c0d4d3b0c3f96ed24f0b75bd0bdbe6f2bfe"
+    },
+    {
+      "path": "src/launcher/main.cpp",
+      "bytes": 3362,
+      "sha256": "1ff0d97b91184f8cac20a3b8c2983e4610554435c078742c735d4df807387b99"
+    },
+    {
+      "path": "src/launcher/runtime_config.cpp",
+      "bytes": 6407,
+      "sha256": "5a9207e0a4fa136bd5fc968f2eee2ac44a63db1726bb427c2f047faee00e5fa1"
+    },
+    {
+      "path": "src/launcher/runtime_config.h",
+      "bytes": 696,
+      "sha256": "ee22331b2983567cb19467fc4d4bb04c784ac42e2f3823df14923fd9cde577c3"
+    },
+    {
+      "path": "src/launcher/single_instance.cpp",
+      "bytes": 2403,
+      "sha256": "1bf22c152c6af9d8e22f7c0a7189b4bb3e7ade39518d80f4e35592690ef8d839"
+    },
+    {
+      "path": "src/launcher/single_instance.h",
+      "bytes": 542,
+      "sha256": "c4874732d0840557e70d2a1ca3e7587e5129d75b5f9d630aef4d98f010691664"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "out/stage5d/build.log",
+      "bytes": 1296,
+      "sha256": "1e6982ec2195404823e280ad777d25fa63fb8e5ac68a88ea70718fc0604757f4"
+    },
+    {
+      "path": "out/stage5d/ctest.log",
+      "bytes": 794,
+      "sha256": "7a0f2185f2df915339ab8ee1a23266f24b2ce7a13c5fea69111b7ccecefecef2"
+    },
+    {
+      "path": "out/stage5d/release-integration.log",
+      "bytes": 1253,
+      "sha256": "52993af16ac898f847cfca6108a3193c7280ed077050ce0845f452bdf385d7f4"
+    },
+    {
+      "path": "out/stage5d/release-integration.json",
+      "bytes": 2390,
+      "sha256": "07d6bdd3de5e1508ff9222b48dcdb231c0119612891ee36a5dd77a415d170466"
+    },
+    {
+      "path": "out/stage5d/auth-regression.log",
+      "bytes": 924,
+      "sha256": "a13bceeecbb4e01f4449490f7a6f77db3c7a4aed22f2da99dd9f91207519e4d8"
+    },
+    {
+      "path": "out/stage5d/native-regression.log",
+      "bytes": 1230,
+      "sha256": "ecc98031f2698db8e958ba1389aa7a3860d27002c638f3993261be789517fdcb"
+    },
+    {
+      "path": "out/stage5d/console-shutdown.log",
+      "bytes": 73,
+      "sha256": "895375f019b54efa96ca5c4f626e8224921a12bd9e8354b2bb2b2402b1e4bbcc"
+    },
+    {
+      "path": "out/stage5d/console-shutdown-check.json",
+      "bytes": 93,
+      "sha256": "ae23f8fb9b4248504db9a9f63894653da457311d39d837678bcb014484be0351"
+    }
+  ],
+  "limits": [
+    "本机127.0.0.1连接，依赖已配置MySQL与应用账号",
+    "其他Windows版本未实测",
+    "普通主题和应用内磨砂可用，系统Mica/Acrylic未作为主题开放"
+  ]
+}

@@ -1,0 +1,453 @@
+{
+  "stage": "5C",
+  "status": "passed",
+  "recorded_at_utc": "2026-09-28T18:12:22.349489+00:00",
+  "branch": "2026-09-28",
+  "environment": {
+    "windows": "10.0.26200",
+    "qt": "5.15.2",
+    "msvc": "19.44.35226.0",
+    "configuration": "Release",
+    "architecture": "x64",
+    "generator": "Ninja",
+    "powershell_build_verified": [
+      "7",
+      "5.1"
+    ],
+    "native_platform": "windows",
+    "scale_factors": [
+      1,
+      1.25
+    ]
+  },
+  "dependency": {
+    "repository": "https://github.com/Liniyous/ElaWidgetTools",
+    "commit": "454cac2d57a47d3cc28577dc817793aec1881ca7",
+    "archive_url": "https://codeload.github.com/Liniyous/ElaWidgetTools/zip/454cac2d57a47d3cc28577dc817793aec1881ca7",
+    "archive_sha256": "028CF0537C10EA85B78A6B3626ECE9F78C058231526D61BBABBA573AE5001C87",
+    "license": "MIT"
+  },
+  "build": {
+    "exit_code": 0,
+    "log": "out/stage5c/build.log",
+    "header_dependency_records_valid": true,
+    "header_dependency_evidence": "out/stage5c/header-dependencies.log"
+  },
+  "desktop_smoke": {
+    "exit_code": 0,
+    "stderr_empty": true
+  },
+  "ctest": {
+    "passed": 5,
+    "failed": 0,
+    "log": "out/stage5c/ctest.log"
+  },
+  "auth_regression": {
+    "exit_code": 0,
+    "passed_groups": 13,
+    "log": "out/stage5c/auth-regression.log"
+  },
+  "native_integration": {
+    "passed": true,
+    "runs": [
+      {
+        "mode": "flow",
+        "exit_code": 0,
+        "checks": [
+          "native login failures and role entry",
+          "real task search, filtering, cursor paging and late query isolation",
+          "real create, UTF8 validation, draft preservation, automatic delivery and visible execution timeline",
+          "native cancellation confirmation and terminal-state filtering",
+          "administrator diagnosis, message source and live status actions",
+          "native theme, materials, image validation/cache/loss, density, animation, wheel scrolling and resize",
+          "player-only pages, reading, private health and account-specific preference reset",
+          "role switching, non-target isolation, exactly-once delivery and account invalidation",
+          "real offline state and reconnect",
+          "native desktop flow complete"
+        ]
+      },
+      {
+        "mode": "dpi125",
+        "exit_code": 0,
+        "checks": [
+          "125 percent DPI native layout"
+        ]
+      },
+      {
+        "mode": "materials",
+        "exit_code": 0,
+        "checks": [
+          "Mica and Acrylic attempted on native Windows; opaque local background retained; ordinary fallback usable"
+        ]
+      },
+      {
+        "mode": "committed_response_loss",
+        "exit_code": 0,
+        "checks": [
+          "committed response loss clears view; same-account scheduled retry preserves request/content and confirms original notice"
+        ]
+      },
+      {
+        "mode": "redis_outage",
+        "exit_code": 0,
+        "checks": [
+          "live Redis outage visible and real native create-to-player delivery via MySQL fallback"
+        ]
+      }
+    ],
+    "preexisting_notices": 1397,
+    "qa_data_cleaned": true,
+    "no_credentials_in_preferences": true,
+    "screens": [
+      {
+        "path": "out/stage5c/screens/01-login-light.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "db597b7d87c4b815316c69a575b8d2e79a9cea07e3d8da561f651daec70d5d35"
+      },
+      {
+        "path": "out/stage5c/screens/02-login-error.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "8eca94b326d080e319b4e5320008a012aadadcef613999f59588dc0a31538b66"
+      },
+      {
+        "path": "out/stage5c/screens/03-admin-tasks-light.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "bae6f4274fd655e5162ff8da851a71e79097357a3daa80ae2db718dc09c24d7d"
+      },
+      {
+        "path": "out/stage5c/screens/04-task-empty.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "9b84defda2d5f8f5629b7bc9d01d42308f7b194a15a529f129797995f779e994"
+      },
+      {
+        "path": "out/stage5c/screens/05-task-query-error.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "dfd242f465692fdf9e04519eeda85e9a0ea7bc6ad5218de09348788d758d56c3"
+      },
+      {
+        "path": "out/stage5c/screens/06-admin-create-light.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "65ec56a97ec7ce694496636d0172ad8df1db1a5c5720cdfbf76ec29ce71ceed4"
+      },
+      {
+        "path": "out/stage5c/screens/07-task-detail.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "c580e55892194cdb09b271b1f6df0879db6d95f70a8c27fedf5435beddf79434"
+      },
+      {
+        "path": "out/stage5c/screens/08-task-canceled.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "cae1efe9f2991d2c7414cd4b018b3ab7a017b72233d7e1959a74ac786e6acd14"
+      },
+      {
+        "path": "out/stage5c/screens/09-admin-diagnosis.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "cc4ab6e713fc5ba8ddd2aee9e743caa93a5afd2d51b2c03431b9d34100046206"
+      },
+      {
+        "path": "out/stage5c/screens/10-admin-health.png",
+        "width": 500,
+        "height": 400,
+        "sha256": "05834ca117c988d5a2760c31e15d5ec01a52b5aa9e0052df8dea66e2b9dddda2"
+      },
+      {
+        "path": "out/stage5c/screens/11-settings-dark-glass.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "4f23e40e1cc425668aad65adb3e5a2134a7d65a0a76c89c7f57f4e23c6aa0b45"
+      },
+      {
+        "path": "out/stage5c/screens/12-settings-1024-bottom.png",
+        "width": 1024,
+        "height": 768,
+        "sha256": "6a9d767c0e549e122e991c35081ff0da4e31aa957b3f1ce16ec57c90a08c5611"
+      },
+      {
+        "path": "out/stage5c/screens/13-settings-1280-bottom.png",
+        "width": 1280,
+        "height": 800,
+        "sha256": "237a0c9556e8df364c8ee31a2d197b973b557925dd78166f8dc2d78b6409103d"
+      },
+      {
+        "path": "out/stage5c/screens/14-admin-custom-background.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "445aaa5c0ecd761f77c7539674ad075b3e6bde07cb49da9a14006bb12f9aacaf"
+      },
+      {
+        "path": "out/stage5c/screens/15-player-inbox-light.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "a6bee6cc43b2b524b2c43e6df67a3f02e2c2fc21effb42961a21228b5184a845"
+      },
+      {
+        "path": "out/stage5c/screens/16-player-health.png",
+        "width": 500,
+        "height": 400,
+        "sha256": "51d3513782b46e1a57d6172befde3db0387b94ecbf5b3e873583e513e81cc18e"
+      },
+      {
+        "path": "out/stage5c/screens/17-player-inbox-dark-glass.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "78c53a2add3a3aa06c6b8b205db4372c782ce151dc28ee76c4a18eba1f26b872"
+      },
+      {
+        "path": "out/stage5c/screens/18-player-empty.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "e90e868d1b777318a4877b8c970af602187828c6e2064f1ec9de9e9eafe39dab"
+      },
+      {
+        "path": "out/stage5c/screens/19-session-invalid.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "2d45570151896e6a9888910ee04d5285f9ee27f84965c29b877b7b73e875dffb"
+      },
+      {
+        "path": "out/stage5c/screens/20-service-offline.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "5da069b13253f98894e2b21ff1d3c037a54e64e69670c715c15482d08012eba0"
+      },
+      {
+        "path": "out/stage5c/screens/21-create-actions-visible.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "4079878e222e569e993496d053a1d5fa13ecbebcd845478168aa843def9ddce2"
+      },
+      {
+        "path": "out/stage5c/screens/22-background-cache-missing.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "b7bcd697d7d5da6703b87bac52eff641e3fcbc857a0a060b6d501a0c48a36abb"
+      },
+      {
+        "path": "out/stage5c/screens/dpi-admin-create.png",
+        "width": 1375,
+        "height": 950,
+        "sha256": "62f16e5db11b31f17ab8f7161bbcd899b012a1553db7bb0c368f9ed70342ed27"
+      },
+      {
+        "path": "out/stage5c/screens/dpi-admin-tasks.png",
+        "width": 1375,
+        "height": 950,
+        "sha256": "55a925988e847a98b1d93718c9878a4770933c2ce80b2fc8cc9f2df2f06ee16f"
+      },
+      {
+        "path": "out/stage5c/screens/dpi-login.png",
+        "width": 1375,
+        "height": 950,
+        "sha256": "e68f1904e10fdb4fea16eaab68685b85721ad5bbcb190540eec56bb25e009d1d"
+      },
+      {
+        "path": "out/stage5c/screens/dpi-player-inbox.png",
+        "width": 1375,
+        "height": 950,
+        "sha256": "9594a701754f4019d9f6609f31a2d4aaa234d655b3caf49a72e29266895203a9"
+      },
+      {
+        "path": "out/stage5c/screens/dpi-settings.png",
+        "width": 1375,
+        "height": 950,
+        "sha256": "bd4d1b7b9e986f1d14fd9af921e002363c6b6dc574eed6b70723a06b9554dca7"
+      },
+      {
+        "path": "out/stage5c/screens/redis-fallback.png",
+        "width": 500,
+        "height": 400,
+        "sha256": "e33605a9fb3464fd0caf0a73407a26b7bd95d926ed9859397312e3a16ef26e69"
+      },
+      {
+        "path": "out/stage5c/screens/redis-healthy.png",
+        "width": 500,
+        "height": 400,
+        "sha256": "8cd9d3da8e658c4f2b54299696977f310fac35445c2682dbdad57f618754fa89"
+      },
+      {
+        "path": "out/stage5c/screens/redis-player-receipt.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "6698fcadd4c6a47ee0ef1dc35bddf9b74a877a96c470ea9dec03fde89304fa06"
+      },
+      {
+        "path": "out/stage5c/screens/retry-reconnected-draft.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "621583f4f156f00c1a7bd2599be285f1917d520cb7022d5c562eb7379b3b35d7"
+      },
+      {
+        "path": "out/stage5c/screens/system-acrylic.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "eb1fd4a877181a95e024f3eeb66b7445de56f8480b9f6a8131cef9582ea3ac52"
+      },
+      {
+        "path": "out/stage5c/screens/system-mica.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "eb1fd4a877181a95e024f3eeb66b7445de56f8480b9f6a8131cef9582ea3ac52"
+      },
+      {
+        "path": "out/stage5c/screens/system-normal-fallback.png",
+        "width": 1100,
+        "height": 760,
+        "sha256": "db597b7d87c4b815316c69a575b8d2e79a9cea07e3d8da561f651daec70d5d35"
+      }
+    ],
+    "log": "out/stage5c/native-integration.log"
+  },
+  "representative_screens": [
+    {
+      "path": "docs/desktop/5c/admin-tasks-light.png",
+      "sha256": "bae6f4274fd655e5162ff8da851a71e79097357a3daa80ae2db718dc09c24d7d"
+    },
+    {
+      "path": "docs/desktop/5c/task-detail.png",
+      "sha256": "c580e55892194cdb09b271b1f6df0879db6d95f70a8c27fedf5435beddf79434"
+    },
+    {
+      "path": "docs/desktop/5c/settings-dark-glass.png",
+      "sha256": "4f23e40e1cc425668aad65adb3e5a2134a7d65a0a76c89c7f57f4e23c6aa0b45"
+    },
+    {
+      "path": "docs/desktop/5c/player-inbox-dark-glass.png",
+      "sha256": "78c53a2add3a3aa06c6b8b205db4372c782ce151dc28ee76c4a18eba1f26b872"
+    }
+  ],
+  "source_hashes": [
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "8ca2db406eb5a854bbd4dfe7facac3d4994ece22083c0692844431e58d396228"
+    },
+    {
+      "path": "README.md",
+      "sha256": "938252de041825288c7e674afc751d9888ab96adbc458f677823887a1c09ecf4"
+    },
+    {
+      "path": "src/client/notice_client.h",
+      "sha256": "82d5a84a122d95c83f286ce2b08a537a7a778f96c82004a729798e8a3d62cf1e"
+    },
+    {
+      "path": "src/client/notice_client.cpp",
+      "sha256": "89a52c360336fb3584d09aa85abfcf1f02ff6fdd1557a0a794bc3bebfa8e8f0c"
+    },
+    {
+      "path": "src/desktop/main.cpp",
+      "sha256": "547e349824698e8266548201f938084e2d75e05f14cc7ca94e5af8b522d17196"
+    },
+    {
+      "path": "src/desktop/appearance.h",
+      "sha256": "5927e1825b4c016a09c5be2c51e1e83791cb32e58a2a0a0dba4d08945413e372"
+    },
+    {
+      "path": "src/desktop/appearance.cpp",
+      "sha256": "38f4bab725fc409db6ecaca6fa601ab1114156638a537f1486ab2955d52fe3fe"
+    },
+    {
+      "path": "src/desktop/ui_widgets.h",
+      "sha256": "e685de955acfe5165c3a8c24039dc28e812b70b6c519170e71948ed3aa76c9a6"
+    },
+    {
+      "path": "src/desktop/ui_widgets.cpp",
+      "sha256": "3082a3ae1d9f4e05dfb35804ea1bc41f928b616d4567764884e2ff34e7fd9cc7"
+    },
+    {
+      "path": "src/desktop/fluent_window.h",
+      "sha256": "b4eda82539e401b8f45ae8fdbded6d73dd32cebc392212c6671f6c7bdd88e05e"
+    },
+    {
+      "path": "src/desktop/fluent_window.cpp",
+      "sha256": "7d1fa6533dde3f8907a423ccd8eaacf7014b07b014726332f39eeababbc7c58c"
+    },
+    {
+      "path": "src/desktop/fluent_pages.cpp",
+      "sha256": "9bcc7abca944ac7cf898a39e970d2fd28e5f04e3465cd5504d042b9356943445"
+    },
+    {
+      "path": "src/desktop/fluent_dialogs.cpp",
+      "sha256": "511240e40579c43d41687182f3f581f19e6effce8f3e32285ed510096078fd63"
+    },
+    {
+      "path": "src/desktop/fluent_appearance.cpp",
+      "sha256": "acd30712afb77dcdef2238048416f922fa192736f28bacc71ef2565c225e26c3"
+    },
+    {
+      "path": "src/desktop/desktop_assets.qrc",
+      "sha256": "013e7ba18eac234d051711292ee96898e8667dbac533eba9a69d30e9a56c24cb"
+    },
+    {
+      "path": "scripts/build-desktop.ps1",
+      "sha256": "000f87993261eb1d756329b06bd106954286f42f728af9769dc30afa810e285f"
+    },
+    {
+      "path": "scripts/run-desktop.ps1",
+      "sha256": "bfcf5d2b1e92dbbcc4151fef04fbb3ba7d85b3cc0d929b758b551f6c97ff5cc0"
+    },
+    {
+      "path": "tests/fluent_desktop_test.cpp",
+      "sha256": "ed4c453ed0ad9149d1820c64bbe701996425e2bac8372a6e0c46e87a48af2e9d"
+    },
+    {
+      "path": "tests/stage5c-desktop-integration.py",
+      "sha256": "6a74fdb6580c9adb264b9d7c92ecc0511b4e52ecca444c1407621c2c2a29692c"
+    },
+    {
+      "path": "tools/qt-environment-dependency.json",
+      "sha256": "304687ddc624b72534cf7fbd3673efeb476bbe386b8aa5fd031f953237ee880b"
+    },
+    {
+      "path": "docs/DESKTOP-DEVELOPMENT-PLAN.md",
+      "sha256": "d7f6bd2455c09646ab9a1699865c8cd3f6b8cf3b5d639b140ca5ffcea7cc53f3"
+    },
+    {
+      "path": "docs/PROJECT-SPEC.md",
+      "sha256": "46ba42842bc7c1d34759ada1857554109f406531c47c0374d9e5c68c6cd04cf8"
+    },
+    {
+      "path": "docs/CODE-MAP.md",
+      "sha256": "ffbe227b1a0c391ece33d30154f62f0a301361acabbb0a5c1a28d2c7e4f5bde5"
+    },
+    {
+      "path": "docs/STAGE-5B-SETUP.md",
+      "sha256": "b59597eaaee815f2226a1b429a55c6eabcc6eaffdad6e9eabda95ac9a51d223d"
+    },
+    {
+      "path": "docs/STAGE-5C-SETUP.md",
+      "sha256": "7c521242ea0c01edc3d7fe10bdb0cca93a828186a4b83bd516800f14a36fa5af"
+    },
+    {
+      "path": "docs/STAGE-5C-VALIDATION.md",
+      "sha256": "fc0e81f8cbbede4a5cfcdce37295085ccc041599f5836dabc6aac010d569c6eb"
+    },
+    {
+      "path": "docs/design/2026-09-28-dual-role/assets/mist.svg",
+      "sha256": "f89cdb726b72ed86027bf362c6545ec8d3131000bf3c75b0505ab91bb5be73b5"
+    },
+    {
+      "path": "docs/design/2026-09-28-dual-role/assets/dusk.svg",
+      "sha256": "5a56dee9ba00d9772a014ba524750c2255cdf88a466a57b1d1a297b33e892b7c"
+    },
+    {
+      "path": "docs/design/2026-09-28-dual-role/assets/aurora.svg",
+      "sha256": "d224acbf6e33a6bd4de03ade2a44ead86cea71a3c364e3fa8a75eeaacc391939"
+    }
+  ],
+  "preserved_b_prototype_sha256": "883a576548753c0780e6fa14b86aff1171ea629acb42f95adf9996f6b5c837a2",
+  "limits": [
+    "5D unified launcher, single instance, tray, owned service lifecycle and distributable package remain pending.",
+    "Mica/Acrylic were attempted, but the opaque application background covers their body effect; only application-local glass is offered.",
+    "Only local Windows 11 and 100%/125% scaling were tested.",
+    "Uncertain submission recovery is memory-only; explicit logout or switching account discards it.",
+    "Stage 4 performance comparison was not rerun."
+  ]
+}
