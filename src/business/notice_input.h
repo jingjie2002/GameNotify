@@ -26,6 +26,7 @@ struct CreateNoticeInput {
 
 CreateNoticeInput parseCreateNotice(const QJsonObject& object,
                                     const QDateTime& nowUtc = QDateTime::currentDateTimeUtc());
+QString canonicalRequestId(const QString& value);
 QString mysqlUtc(const QDateTime& value);
 
 }  // namespace gamenotify::business

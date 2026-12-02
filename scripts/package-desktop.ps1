@@ -1,31 +1,61 @@
 param(
     [ValidateSet('local','client')] [string]$Profile = 'local',
     [switch]$ConfigureLocally,
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [string]$BuildDir = 'build-ninja',
+    [string]$QtRoot,
+    [string]$MySqlRoot
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if ($ConfigureLocally -and $Profile -ne 'local') { throw 'Only a complete local package can receive a local service config.' }
-if (-not $SkipBuild) { & (Join-Path $PSScriptRoot 'build-desktop.ps1') }
-$config = Get-Content -LiteralPath (Join-Path $root 'local-config/db.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-$qtRoot = Split-Path -Parent ([string]$config.qt_bin)
+$build = if ([IO.Path]::IsPathRooted($BuildDir)) { $BuildDir } else { Join-Path $root $BuildDir }
+if (-not $SkipBuild) {
+    & (Join-Path $PSScriptRoot 'build-desktop.ps1') -BuildDir $build -QtRoot $QtRoot -MySqlRoot $MySqlRoot
+}
+$build = (Resolve-Path -LiteralPath $build).Path
+$cache = Get-Content -LiteralPath (Join-Path $build 'CMakeCache.txt') -Encoding UTF8
+function Read-CMakePath([string]$Name) {
+    $line = $cache | Where-Object { $_ -match "^$($Name):[^=]+=" } | Select-Object -First 1
+    if ($line) { $line.Split('=', 2)[1] }
+}
+if (-not $QtRoot) {
+    $qtCMakeDirectory = Read-CMakePath 'Qt5_DIR'
+    if ($qtCMakeDirectory) { $QtRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $qtCMakeDirectory)) }
+}
+if ($Profile -eq 'local' -and -not $MySqlRoot) {
+    $mysqlLibrary = Read-CMakePath 'MYSQL_LIBRARY'
+    if ($mysqlLibrary) { $MySqlRoot = Split-Path -Parent (Split-Path -Parent $mysqlLibrary) }
+}
+if (-not $QtRoot -or ($Profile -eq 'local' -and -not $MySqlRoot)) {
+    throw 'Pass SDK paths or use a configured desktop build with CMakeCache.txt.'
+}
+$config = if ($ConfigureLocally) {
+    Get-Content -LiteralPath (Join-Path $root 'local-config/db.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+}
 $qtBin = Join-Path $qtRoot 'bin'
-$mysqlRoot = Split-Path -Parent ([string]$config.mysql_lib)
+$mysqlLib = if ($MySqlRoot) { Join-Path $MySqlRoot 'lib' }
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vsInstall = [string](& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)
-$vcvars = Join-Path $vsInstall 'VC/Auxiliary/Build/vcvars64.bat'
-$compilerEnvironment = & $env:ComSpec /d /c ('call "' + $vcvars + '" >nul && set')
-if ($LASTEXITCODE -ne 0) { throw 'MSVC initialization failed.' }
-foreach ($line in $compilerEnvironment) { if ($line -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process') } }
+if (-not $vsInstall) { throw 'VS 2022 C++ tools were not found.' }
+$compiler = Read-CMakePath 'CMAKE_CXX_COMPILER'
+if (-not $compiler) { throw 'CMakeCache.txt is missing the configured MSVC compiler.' }
+$dumpbin = Join-Path (Split-Path -Parent $compiler) 'dumpbin.exe'
+if (!(Test-Path -LiteralPath $dumpbin -PathType Leaf)) { throw 'dumpbin.exe was not found alongside the configured MSVC compiler.' }
 $windeployqt = Join-Path $qtBin 'windeployqt.exe'
-$dumpbin = (Get-Command dumpbin.exe).Source
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$release = Join-Path $root ("out/releases/GameNotify-$Profile-$stamp")
+$game = Get-Item -LiteralPath (Join-Path $build 'GameNotify.exe')
+$version = $game.VersionInfo.ProductVersion
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'GameNotify.exe is missing its product version.' }
+$release = Join-Path $root ("out/releases/GameNotify-$version-$Profile-$stamp")
 if (Test-Path -LiteralPath $release) { throw 'A release with this timestamp already exists; retry in a moment.' }
 New-Item -ItemType Directory -Path $release -Force | Out-Null
+$deploymentLogs = Join-Path $build 'logs'
+New-Item -ItemType Directory -Path $deploymentLogs -Force | Out-Null
+$deployLog = Join-Path $deploymentLogs "package-$Profile-$stamp.log"
 foreach ($folder in @('config','licenses','scripts')) { New-Item -ItemType Directory -Path (Join-Path $release $folder) -Force | Out-Null }
-Copy-Item -LiteralPath (Join-Path $root 'build-ninja/GameNotify.exe') -Destination $release
-Copy-Item -LiteralPath (Join-Path $root 'out/build/ela-release/ElaWidgetTools/ElaWidgetTools.dll') -Destination $release
+Copy-Item -LiteralPath $game.FullName -Destination $release
+Copy-Item -LiteralPath (Join-Path $build 'ElaWidgetTools.dll') -Destination $release
 $client = @{ server_port = 45832; start_local_service = ($Profile -eq 'local') }
 $utf8 = New-Object Text.UTF8Encoding($false)
 [IO.File]::WriteAllText((Join-Path $release 'config/client.json'),($client | ConvertTo-Json),$utf8)
@@ -40,8 +70,8 @@ try {
     if (-not $ownedDrive) { throw 'No temporary ASCII drive mapping is available for Qt deployment.' }
     $relative = $release.Substring($root.Length).TrimStart('\','/')
     $deployExe = $ownedDrive + '/' + $relative.Replace('\','/') + '/GameNotify.exe'
-    & $windeployqt $deployExe --release --no-translations --no-compiler-runtime --no-opengl-sw --no-system-d3d-compiler --verbose 0 *> (Join-Path $release 'qt-deploy.log')
-    if ($LASTEXITCODE -ne 0) { throw 'Qt deployment failed; see qt-deploy.log.' }
+    & $windeployqt $deployExe --release --no-translations --no-compiler-runtime --no-opengl-sw --no-system-d3d-compiler --verbose 0 *> $deployLog
+    if ($LASTEXITCODE -ne 0) { throw "Qt deployment failed. Log: $deployLog" }
 } finally { if ($ownedDrive) { & subst.exe $ownedDrive /D } }
 # Keep only the image formats offered by the application. These are files just generated by this packaging operation.
 Get-ChildItem -LiteralPath (Join-Path $release 'imageformats') -Filter '*.dll' | Where-Object { $_.Name -notin @('qjpeg.dll','qwebp.dll','qico.dll','qsvg.dll') } | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
@@ -50,10 +80,12 @@ $crtRoot = Get-ChildItem -LiteralPath (Join-Path $vsInstall 'VC/Redist/MSVC') -D
 Get-ChildItem -LiteralPath (Join-Path $crtRoot.FullName 'x64/Microsoft.VC143.CRT') -Filter '*.dll' | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $release }
 if ($Profile -eq 'local') {
     foreach ($folder in @('service','service/config','service/db')) { New-Item -ItemType Directory -Path (Join-Path $release $folder) -Force | Out-Null }
-    foreach ($exe in @('gamenotify_server.exe','gamenotify_accounts.exe')) { Copy-Item -LiteralPath (Join-Path $root "build-ninja/$exe") -Destination (Join-Path $release 'service') }
-    Copy-Item -LiteralPath (Join-Path ([string]$config.mysql_lib) 'libmysql.dll') -Destination (Join-Path $release 'service')
+    foreach ($exe in @('gamenotify_server.exe','gamenotify_accounts.exe')) { Copy-Item -LiteralPath (Join-Path $build $exe) -Destination (Join-Path $release 'service') }
+    Copy-Item -LiteralPath (Join-Path $mysqlLib 'libmysql.dll') -Destination (Join-Path $release 'service')
     Copy-Item -LiteralPath (Join-Path $root 'scripts/manage-accounts.ps1') -Destination (Join-Path $release 'scripts')
-    foreach ($sql in @('schema.sql','seed.sql','migrations/005-accounts.sql')) { Copy-Item -LiteralPath (Join-Path $root "db/$sql") -Destination (Join-Path $release 'service/db') }
+    foreach ($sql in @('schema.sql','seed.sql','migrations/005-accounts.sql','migrations/006-creation-recovery.sql','runtime-grants.example.sql')) {
+        Copy-Item -LiteralPath (Join-Path $root "db/$sql") -Destination (Join-Path $release 'service/db')
+    }
     $example = @{ db_user='gamenotify_app'; db_password='REPLACE_LOCALLY'; db_host='127.0.0.1'; db_port=3306; db_name='gamenotify'; redis_host='127.0.0.1'; redis_port=6379; redis_db=0; redis_password=''; scheduler='redis' }
     [IO.File]::WriteAllText((Join-Path $release 'service/config/db.example.json'),($example | ConvertTo-Json),$utf8)
     Copy-Item -LiteralPath (Join-Path $mysqlRoot 'LICENSE') -Destination (Join-Path $release 'licenses/MySQL-LICENSE.txt')
@@ -76,7 +108,7 @@ while ($queue.Count) {
         if ((Test-Path -LiteralPath $destination) -or (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $binary) $dll))) { continue }
         if (Test-Path -LiteralPath (Join-Path "$env:SystemRoot/System32" $dll)) { continue }
         $source = Join-Path $qtBin $dll
-        if (-not (Test-Path -LiteralPath $source)) { $source = Join-Path ([string]$config.mysql_lib) $dll }
+        if (-not (Test-Path -LiteralPath $source) -and $mysqlLib) { $source = Join-Path $mysqlLib $dll }
         if (-not (Test-Path -LiteralPath $source)) { throw "Unresolved runtime import: $dll" }
         Copy-Item -LiteralPath $source -Destination $destination
         $queue.Enqueue($destination)
@@ -86,10 +118,11 @@ while ($queue.Count) {
 Copy-Item -LiteralPath (Join-Path $root 'docs/RELEASE-README.md') -Destination (Join-Path $release 'README.md')
 Copy-Item -LiteralPath (Join-Path $root 'tools/THIRD-PARTY-NOTICES.md') -Destination $release
 Get-ChildItem -LiteralPath (Join-Path $root 'tools/runtime-licenses') -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $release 'licenses') }
-Copy-Item -LiteralPath (Join-Path $root 'out/previews/ela-components/LICENSE-ElaWidgetTools.txt') -Destination (Join-Path $release 'licenses/ElaWidgetTools.txt')
-Copy-Item -LiteralPath (Join-Path $qtRoot 'share/icu/73.1/LICENSE') -Destination (Join-Path $release 'licenses/ICU.txt')
+if (Get-ChildItem -LiteralPath $release -File -Filter 'icu*.dll') {
+    Copy-Item -LiteralPath (Join-Path $qtRoot 'share/icu/73.1/LICENSE') -Destination (Join-Path $release 'licenses/ICU.txt')
+}
 Copy-Item -LiteralPath (Join-Path $vsInstall 'Licenses/2052/Redist.txt') -Destination (Join-Path $release 'licenses/MSVC-Redist.txt')
-$manifest = @{ profile=$Profile; built_at=(Get-Date).ToUniversalTime().ToString('o'); configured_locally=$false; files=@() }
+$manifest = @{ version=$version; profile=$Profile; built_at=(Get-Date).ToUniversalTime().ToString('o'); configured_locally=$false; files=@() }
 Get-ChildItem -LiteralPath $release -Recurse -File | ForEach-Object {
     $fileRecord = @{ path=$_.FullName.Substring($release.Length+1).Replace('\','/'); bytes=$_.Length; sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
     if ($_.Extension -in '.exe','.dll') { $fileRecord.file_version = $_.VersionInfo.FileVersion }
@@ -118,7 +151,7 @@ if ($ConfigureLocally) {
         $shortcut.Save()
     } finally { [Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcutShell) | Out-Null }
 }
-$record = @{ directory=$release; archive=$zip; profile=$Profile; configured_locally=[bool]$ConfigureLocally; archive_has_db_config=$false }
+$record = @{ version=$version; directory=$release; archive=$zip; sha256=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash; profile=$Profile; configured_locally=[bool]$ConfigureLocally; archive_has_db_config=$false }
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'out/stage5d') | Out-Null
 [IO.File]::WriteAllText((Join-Path $root "out/stage5d/package-$Profile.json"),($record | ConvertTo-Json),$utf8)
 Write-Output "Package ready: $release"

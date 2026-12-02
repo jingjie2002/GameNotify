@@ -15,6 +15,7 @@ sources = {
     'Qt-ANGLE.txt': 'https://raw.githubusercontent.com/qt/qtbase/v5.15.2/src/3rdparty/angle/LICENSE',
     'Qt-WebP.txt': 'https://raw.githubusercontent.com/qt/qtimageformats/v5.15.2/src/3rdparty/libwebp/COPYING',
     'Qt-HarfBuzz.txt': 'https://raw.githubusercontent.com/qt/qtbase/v5.15.2/src/3rdparty/harfbuzz-ng/COPYING',
+    'ElaWidgetTools.txt': 'https://raw.githubusercontent.com/Liniyous/ElaWidgetTools/454cac2d57a47d3cc28577dc817793aec1881ca7/LICENSE',
     'OpenSSL.txt': 'https://raw.githubusercontent.com/openssl/openssl/openssl-3.0.16/LICENSE.txt',
     'libpng.txt': 'https://raw.githubusercontent.com/pnggroup/libpng/v1.6.39/LICENSE',
     'zstd.txt': 'https://raw.githubusercontent.com/facebook/zstd/v1.5.6/LICENSE',

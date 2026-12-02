@@ -11,7 +11,7 @@
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
     QCommandLineParser parser;
-    parser.setApplicationDescription("GameNotify local account administration. Passwords are read only from GAMENOTIFY_ACCOUNT_PASSWORD.");
+    parser.setApplicationDescription("GameNotify local account administration. Use manage-accounts.ps1 to enter passwords without displaying them.");
     parser.addHelpOption();
     parser.addPositionalArgument("command", "migrate | create | reset-password | enable | disable");
     parser.addOptions({{{"u", "username"}, "Application username", "username"},
@@ -27,12 +27,18 @@ int main(int argc, char** argv) {
         gamenotify::auth::Accounts accounts(connection);
         const QString command = args.at(0), username = parser.value("username");
         if (command == "migrate") {
-            QFile source(":/migrations/005-accounts.sql");
-            if (!source.open(QIODevice::ReadOnly)) throw std::runtime_error("migration resource unavailable");
-            QByteArray sql;
-            for (const auto& line : source.readAll().split('\n')) if (!line.trimmed().startsWith("--")) sql += line + '\n';
-            for (const auto& statement : sql.split(';')) if (!statement.trimmed().isEmpty()) connection.execute(statement.trimmed());
-            std::cout << "Migration 005-accounts applied; existing business data retained.\n";
+            for (const auto* migration : {"005-accounts", "006-creation-recovery"}) {
+                QFile source(QStringLiteral(":/migrations/") + QString::fromLatin1(migration) + ".sql");
+                if (!source.open(QIODevice::ReadOnly)) throw std::runtime_error("migration resource unavailable");
+                QByteArray sql;
+                for (const auto& line : source.readAll().split('\n')) {
+                    if (!line.trimmed().startsWith("--")) sql += line + '\n';
+                }
+                for (const auto& statement : sql.split(';')) {
+                    if (!statement.trimmed().isEmpty()) connection.execute(statement.trimmed());
+                }
+                std::cout << "Migration " << migration << " applied; existing business data retained.\n";
+            }
         } else if (command == "create" || command == "reset-password") {
             QByteArray passwordBytes = qgetenv("GAMENOTIFY_ACCOUNT_PASSWORD");
             qunsetenv("GAMENOTIFY_ACCOUNT_PASSWORD");

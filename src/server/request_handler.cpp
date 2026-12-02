@@ -5,8 +5,10 @@
 #include "db/connection.h"
 #include "auth/accounts.h"
 #include "auth/password.h"
+#include "protocol/frame.h"
 
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QRegularExpression>
 #include <QSet>
 
@@ -57,6 +59,32 @@ QString searchQuery(const QJsonObject& data) {
     return data.value("query").toString().trimmed();
 }
 
+bool optionFlag(const QJsonObject& data, const char* name) {
+    const auto value = data.value(name);
+    if (!value.isUndefined() && !value.isBool()) throw business::InputError(std::string(name) + " must be a boolean");
+    return value.toBool();
+}
+
+QJsonObject fitPage(QJsonObject page, const char* key) {
+    // Leave room for the cursor and response envelope, including escaped text.
+    int available = protocol::kMaxPayloadBytes - 8192;
+    QJsonArray prefix;
+    const auto rows = page.value(key).toArray();
+    for (const auto& row : rows) {
+        const int bytes = QJsonDocument(row.toObject()).toJson(QJsonDocument::Compact).size() + 1;
+        if (bytes > available) {
+            if (prefix.isEmpty()) throw business::BusinessError("RESPONSE_TOO_LARGE", "one result exceeds the response limit");
+            page.insert(key, prefix);
+            page.insert("has_more", true);
+            page.insert("next_before_id", prefix.last().toObject().value("id"));
+            return page;
+        }
+        available -= bytes;
+        prefix.append(row);
+    }
+    return page;
+}
+
 void fields(const QJsonObject& data, const QSet<QString>& allowed) {
     for (auto it = data.begin(); it != data.end(); ++it)
         if (!allowed.contains(it.key())) throw business::InputError("unexpected account field");
@@ -81,7 +109,7 @@ bool validEnvelope(const QJsonObject& request) {
 
 QJsonObject handleRequest(const QJsonObject& request, const QJsonObject& schedulerStats,
                          auth::Sessions& sessions, quint64 connectionId, quint64 generation) {
-    const QString requestId = request.value("request_id").toString();
+    const QString requestId = request.value("request_id").toString().left(36);
     if (!validEnvelope(request)) {
         return failure(requestId, QStringLiteral("INVALID_REQUEST"),
                        QStringLiteral("UUID request_id, op and data object are required"));
@@ -89,7 +117,7 @@ QJsonObject handleRequest(const QJsonObject& request, const QJsonObject& schedul
 
     const QString op = request.value(QStringLiteral("op")).toString();
     const QJsonObject data = request.value(QStringLiteral("data")).toObject();
-    static const QSet<QString> known{"hello", "login", "logout", "whoami", "health", "create_notice",
+    static const QSet<QString> known{"hello", "login", "logout", "whoami", "health", "create_notice", "get_creation_result",
         "get_notice", "cancel_notice", "list_inbox", "list_my_inbox", "get_message", "list_notices",
         "list_players", "notice_stats", "run_due", "scheduler_stats", "register_player", "change_password", "change_username"};
     if (!known.contains(op)) {
@@ -134,13 +162,16 @@ QJsonObject handleRequest(const QJsonObject& request, const QJsonObject& schedul
             if (data.contains("expected_role") && data.value("expected_role").toString() != principal.role) {
                 throw auth::AuthError("ROLE_MISMATCH", "use the matching login entry for this account");
             }
-            const auto result = sessions.activate(connectionId, generation, principal);
+            const auto recoveryKey = principal.role == "admin"
+                ? auth::Accounts(connection).creationRecoveryKey(principal) : QByteArray{};
+            auto result = sessions.activate(connectionId, generation, principal);
+            if (!recoveryKey.isEmpty()) result.insert("creation_recovery_key", QString::fromLatin1(recoveryKey.toHex()));
             sessions.loginSucceeded(username);
             return success(requestId, result);
         }
         const QString token = request.value("session_token").toString();
         const auto principal = sessions.authorize(connectionId, generation, token);
-        static const QSet<QString> adminOps{"create_notice", "get_notice", "cancel_notice", "list_notices",
+        static const QSet<QString> adminOps{"create_notice", "get_creation_result", "get_notice", "cancel_notice", "list_notices",
             "list_players", "notice_stats", "run_due", "scheduler_stats", "change_username"};
         if (adminOps.contains(op) && principal.role != "admin") {
             throw auth::AuthError("FORBIDDEN", "administrator permission is required");
@@ -170,7 +201,9 @@ QJsonObject handleRequest(const QJsonObject& request, const QJsonObject& schedul
         if (op == "whoami") return success(requestId, {{"account", principal.json()}});
         if (op == "health") {
             if (principal.role != "admin") return success(requestId, {{"messages_available", true}, {"account", principal.json()}});
-            return success(requestId, {{"server_available", true}, {"database_available", true}, {"scheduler", schedulerStats}});
+            QJsonObject status{{"server_available", true}, {"database_available", true}, {"scheduler", schedulerStats}};
+            if (optionFlag(data, "include_backlog")) status.insert("due_backlog", business::Repository(connection).dueBacklog());
+            return success(requestId, status);
         }
         if (op == "scheduler_stats") return success(requestId, schedulerStats);
         business::Repository repository(connection);
@@ -186,7 +219,12 @@ QJsonObject handleRequest(const QJsonObject& request, const QJsonObject& schedul
             QJsonObject input = data;
             input.insert(QStringLiteral("request_id"), requestId);
             const auto parsed = business::parseCreateNotice(input);
-            return success(requestId, repository.create(parsed));
+            return success(requestId, repository.create(parsed, principal.creationOwner));
+        }
+        if (op == "get_creation_result") {
+            fields(data, {"creation_request_id"});
+            const auto id = business::canonicalRequestId(data.value("creation_request_id").toString());
+            return success(requestId, repository.creationResult(id, principal.creationOwner));
         }
         if (op == QStringLiteral("get_notice") || op == QStringLiteral("cancel_notice")) {
             const quint64 id = positiveId(data.value(QStringLiteral("notice_id")), "notice_id");
@@ -202,7 +240,8 @@ QJsonObject handleRequest(const QJsonObject& request, const QJsonObject& schedul
                 static const QSet<QString> statuses{"scheduled", "executing", "succeeded", "failed", "canceled"};
                 if (!data.value("status").isString() || !statuses.contains(status)) throw business::InputError("invalid status filter");
             }
-            return success(requestId, repository.listNotices(limit, cursor, searchQuery(data), status));
+            auto page = repository.listNotices(limit, cursor, searchQuery(data), status, optionFlag(data, "summary_only"));
+            return success(requestId, fitPage(std::move(page), "notices"));
         }
         if (op == QStringLiteral("run_due")) {
             const int limit = pageLimit(data, 50);
@@ -220,7 +259,7 @@ QJsonObject handleRequest(const QJsonObject& request, const QJsonObject& schedul
         }
         const int limit = pageLimit(data, 100);
         const auto cursor = beforeId(data);
-        QJsonObject result = repository.inboxPage(playerId, limit, cursor, searchQuery(data));
+        QJsonObject result = repository.inboxPage(playerId, limit, cursor, searchQuery(data), optionFlag(data, "preview_only"));
         if (principal.role != "admin") {
             QJsonArray messages;
             for (const auto& value : result.value("messages").toArray()) {
@@ -230,7 +269,7 @@ QJsonObject handleRequest(const QJsonObject& request, const QJsonObject& schedul
             }
             result.insert("messages", messages);
         }
-        return success(requestId, result);
+        return success(requestId, fitPage(std::move(result), "messages"));
     } catch (const auth::AuthError& error) {
         return failure(requestId, error.code(), QString::fromUtf8(error.what()));
     } catch (const business::BusinessError& error) {

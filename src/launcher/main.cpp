@@ -9,6 +9,7 @@
 #include <QTimer>
 
 int main(int argc,char* argv[]) {
+    gamenotify::launcher::removeServerSecretsFromClientEnvironment();
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     QCoreApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
     QApplication app(argc,argv);
@@ -16,15 +17,18 @@ int main(int argc,char* argv[]) {
     QCoreApplication::setApplicationName("GameNotify");
     QCoreApplication::setApplicationVersion(QString::fromLatin1(gamenotify::kApplicationVersion));
     QApplication::setQuitOnLastWindowClosed(false);
-    gamenotify::launcher::removeServerSecretsFromClientEnvironment();
     eApp->init();
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("GameNotify 本机活动通知桌面"));
     parser.addHelpOption();parser.addVersionOption();
     parser.addOption({"client-config",QStringLiteral("指定客户端 JSON（不含数据库凭据）"),"file"});
     parser.addOption({"self-check",QStringLiteral("检查真实启动与服务就绪后退出")});
-    parser.addOption({"smoke",QStringLiteral("只检查 GUI 依赖加载")});
-    parser.addOption({"capture-startup",QStringLiteral("开发验收：保存服务就绪后的启动窗口"),"file"});
+    QCommandLineOption smoke("smoke");
+    smoke.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(smoke);
+    QCommandLineOption captureStartup("capture-startup", {}, "file");
+    captureStartup.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(captureStartup);
     parser.process(app);
     gamenotify::desktop::FluentWindow window;
     window.setWindowIcon(gamenotify::launcher::applicationIcon());
@@ -46,7 +50,7 @@ int main(int argc,char* argv[]) {
         return 5;
     }
     if(ownership!=gamenotify::launcher::SingleInstance::Primary){
-        if(!parser.isSet("self-check"))QMessageBox::information(nullptr,QStringLiteral("GameNotify"),QStringLiteral("此用户的 GameNotify 已在启动或运行，暂时无法激活。请稍后从托盘打开。"));
+        if(!parser.isSet("self-check"))QMessageBox::information(nullptr,QStringLiteral("GameNotify"),QStringLiteral("GameNotify 正在启动或暂时无法激活。请稍等片刻，再双击 GameNotify.exe。"));
         return 4;
     }
     gamenotify::launcher::DesktopRuntime runtime(config,&window);

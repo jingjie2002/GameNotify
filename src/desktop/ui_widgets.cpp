@@ -1,4 +1,5 @@
 #include "desktop/ui_widgets.h"
+#include <QJsonObject>
 #include <QPainter>
 #include <QPainterPath>
 #include <QLabel>
@@ -6,6 +7,7 @@
 #include <QPropertyAnimation>
 #include <QDateTime>
 #include <QApplication>
+#include <QStyle>
 
 namespace gamenotify::desktop {
 WrappedLabel::WrappedLabel(const QString& value,QWidget* parent):QLabel(value,parent){auto policy=sizePolicy();policy.setHeightForWidth(true);setSizePolicy(policy);}
@@ -13,10 +15,22 @@ int WrappedLabel::heightForWidth(int width)const{return fontMetrics().boundingRe
 QSize WrappedLabel::sizeHint()const{return QSize(160,heightForWidth(160));}
 QSize WrappedLabel::minimumSizeHint()const{return QSize(0,fontMetrics().height());}
 void WrappedLabel::paintEvent(QPaintEvent*){QPainter painter(this);painter.setFont(font());painter.setPen(palette().color(QPalette::WindowText));painter.drawText(rect(),int(alignment())|Qt::TextWrapAnywhere,text());}
-QIcon strokeIcon(const QString& name, QColor color) {
-    QPixmap image(24, 24); image.fill(Qt::transparent);
-    QPainter p(&image); p.setRenderHint(QPainter::Antialiasing); p.setPen(QPen(color, 1.65, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    if (name == "mail") {
+QIcon strokeIcon(const QString& name, QColor color, int size) {
+    QPixmap image(size, size); image.fill(Qt::transparent);
+    QPainter p(&image);
+    p.scale(size / 24.0, size / 24.0);
+    p.setRenderHint(QPainter::Antialiasing); p.setPen(QPen(color, 1.65, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    if (name == "brand") {
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor("#176755"));
+        p.drawRoundedRect(QRectF(0, 0, 24, 24), 6, 6);
+        p.setPen(QPen(Qt::white, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        const QPointF signal[]{{5, 12}, {8, 12}, {10, 8}, {13, 16}, {15, 11}, {19, 11}};
+        p.drawPolyline(signal, 6);
+    } else if (name == "diagnosis") {
+        const QPointF trace[]{{2, 13}, {6, 13}, {9, 6}, {12, 18}, {15, 11}, {22, 11}};
+        p.drawPolyline(trace, 6);
+    } else if (name == "mail") {
         p.drawRoundedRect(QRectF(3, 5, 18, 14), 3, 3); p.drawLine(4, 6, 12, 13); p.drawLine(20, 6, 12, 13);
     } else if (name == "user") {
         p.drawEllipse(QRectF(8, 3, 8, 8)); QPainterPath path; path.moveTo(4, 21); path.cubicTo(4, 10, 20, 10, 20, 21); p.drawPath(path);
@@ -63,6 +77,30 @@ QString statusText(const QString& status) {
     if(status=="succeeded")return QStringLiteral("已发送"); if(status=="failed")return QStringLiteral("失败");
     if(status=="canceled")return QStringLiteral("已取消"); return status;
 }
+QString noticeErrorText(const QString& error) {
+    if (error == "execution lease expired") return QStringLiteral("上一次执行超时");
+    if (error == "maximum attempts reached") return QStringLiteral("已达到最大尝试次数");
+    return error;
+}
+QString noticeTimeline(const QJsonArray& events) {
+    static const QHash<QString, QString> names{
+        {"created", QStringLiteral("通知已创建")}, {"claimed", QStringLiteral("开始发送")},
+        {"delivered", QStringLiteral("完成投递")}, {"succeeded", QStringLiteral("发送成功")},
+        {"canceled", QStringLiteral("已取消")}, {"lease_recovered", QStringLiteral("恢复执行")},
+        {"lease_expired", QStringLiteral("执行超时，等待再次发送")},
+        {"failed", QStringLiteral("发送失败")}, {"retry", QStringLiteral("等待重试")}
+    };
+    QStringList entries;
+    for (const auto& value : events) {
+        const auto event = value.toObject();
+        const auto type = event.value("event_type").toString();
+        const auto detail = noticeErrorText(event.value("detail").toString());
+        auto entry = localDate(event.value("created_at_utc").toString()) + "  " + names.value(type, type);
+        if (!detail.isEmpty()) entry += "\n" + detail;
+        entries.push_back(entry);
+    }
+    return entries.isEmpty() ? QStringLiteral("暂无执行记录") : entries.join("\n\n");
+}
 QString localDate(const QString& utc) {
     // MySQL emits six fractional digits; Qt 5 parses milliseconds reliably.
     QString value = utc;
@@ -71,14 +109,28 @@ QString localDate(const QString& utc) {
     return date.isValid() ? date.toLocalTime().toString("yyyy/MM/dd HH:mm") : utc;
 }
 void TaskDelegate::paint(QPainter* p, const QStyleOptionViewItem& option, const QModelIndex& index) const {
-    if(index.column()!=3) { QStyledItemDelegate::paint(p,option,index); return; }
+    if (index.column() != 3 || (option.widget && option.widget->window()->property("highContrast").toBool())) {
+        QStyledItemDelegate::paint(p, option, index);
+        return;
+    }
     const QString status = index.data(Qt::UserRole + 1).toString();
-    QColor color = status == "succeeded" ? QColor("#159c70") : status == "failed" ? QColor("#ef536a") : status == "executing" ? QColor("#ba8b24") : status == "scheduled" ? QColor("#347cff") : QColor("#8391a7");
-    p->save(); p->setRenderHint(QPainter::Antialiasing);
-    if(option.state & QStyle::State_Selected) p->fillRect(option.rect, option.palette.highlight());
-    const QRect badge = QRect(option.rect.center().x()-40,option.rect.center().y()-13,80,26);
-    QColor fill=color;fill.setAlpha(24);p->setPen(Qt::NoPen);p->setBrush(fill);p->drawRoundedRect(badge,6,6);
-    p->setBrush(color);p->drawEllipse(badge.left()+9,badge.center().y()-2,4,4);
-    p->setPen(color);p->drawText(badge.adjusted(15,0,0,0),Qt::AlignCenter,statusText(status));p->restore();
+    const bool dark = option.widget && option.widget->window()->property("darkTheme").toBool();
+    QColor color(dark ? "#afc1bf" : "#526466");
+    if (status == "succeeded" || status == "scheduled") color = QColor(dark ? "#9bdcc8" : "#155e52");
+    if (status == "failed") color = QColor(dark ? "#ffb4bc" : "#9b3742");
+    if (status == "executing") color = QColor(dark ? "#f1c18a" : "#7c511a");
+    auto background = option;
+    initStyleOption(&background, index);
+    background.text.clear();
+    const auto* style = option.widget ? option.widget->style() : QApplication::style();
+    style->drawControl(QStyle::CE_ItemViewItem, &background, p, option.widget);
+    const auto center = QPointF(option.rect.left() + 12, option.rect.center().y());
+    p->save();
+    p->setRenderHint(QPainter::Antialiasing);
+    p->setPen(QPen(color, 1));
+    p->setBrush(status == "scheduled" ? QBrush(Qt::NoBrush) : QBrush(color));
+    p->drawEllipse(center, 2.5, 2.5);
+    p->drawText(option.rect.adjusted(21, 0, -3, 0), Qt::AlignVCenter | Qt::AlignLeft, statusText(status));
+    p->restore();
 }
 } // namespace gamenotify::desktop

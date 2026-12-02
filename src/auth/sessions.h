@@ -26,6 +26,7 @@ struct Principal {
     QString role;
     std::optional<quint64> playerId;
     quint64 authVersion = 0;
+    QByteArray creationOwner;
     QJsonObject json() const;
 };
 

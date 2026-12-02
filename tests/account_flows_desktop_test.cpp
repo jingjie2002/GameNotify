@@ -10,6 +10,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPlainTextEdit>
+#include <QTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -94,7 +95,7 @@ int main(int argc,char** argv){
                 login(user,password,"player");remember();expect(control<QWidget>(window,"usernamePanel")->isHidden(),"player sees admin account editor");expect(!window.navigate("tasks")&&!window.navigate("create"),"registered player entered admin page");
                 try{waitFor([&]{return control<QListWidget>(window,"messageList")->count()>0;},"registered player did not receive actual notice");}
                 catch(...){snapshot("player-inbox-failure");std::cout<<"INBOX count="<<control<QListWidget>(window,"messageList")->count()<<" state="<<label("inboxState")->text().toUtf8().constData()<<std::endl;throw;}
-                waitFor([&]{return control<QPlainTextEdit>(window,"messageBody")->toPlainText().contains(QStringLiteral("注册玩家实际投递"));},"registered player message is wrong");snapshot("06-registered-player-inbox");step("real player registration, allocated ID, login, permissions and actual inbox delivery");
+                waitFor([&]{return control<QTextEdit>(window,"messageBody")->toPlainText().contains(QStringLiteral("注册玩家实际投递"));},"registered player message is wrong");snapshot("06-registered-player-inbox");step("real player registration, allocated ID, login, permissions and actual inbox delivery");
                 logout();button("registerEntry")->click();line("registerUsername")->setText(user);line("registerName")->setText(QStringLiteral("同名测试"));line("registerPassword")->setText(password);line("registerConfirm")->setText(password);button("registerSubmit")->click();
                 waitFor([&]{return label("registerState")->text().contains(QStringLiteral("已被使用"));},"duplicate registration not rejected");snapshot("07-duplicate-player");button("registerBack")->click();login(user,password,"player");step("duplicate player rejection and original-password login");logout();
             }

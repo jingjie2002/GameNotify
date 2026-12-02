@@ -119,7 +119,7 @@ def main():
     env = environment()
     redis_port, server_port = free_port(), free_port()
     key = "gamenotify:test:" + str(uuid.uuid4())
-    env.update(GAMENOTIFY_SCHEDULER="redis", GAMENOTIFY_REDIS_PORT=str(redis_port),
+    env.update(GAMENOTIFY_SCHEDULER="redis", GAMENOTIFY_REDIS_HOST="127.0.0.1", GAMENOTIFY_REDIS_PORT=str(redis_port),
                GAMENOTIFY_REDIS_KEY=key, GAMENOTIFY_REDIS_PASSWORD="", GAMENOTIFY_REDIS_DB="0",
                GAMENOTIFY_SCHEDULER_TICK_MS="100", GAMENOTIFY_SYNC_INTERVAL_MS="400",
                GAMENOTIFY_REDIS_RETRY_MS="300", GAMENOTIFY_REDIS_TIMEOUT_MS="200")

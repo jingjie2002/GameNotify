@@ -38,6 +38,12 @@ bool stringField(const QJsonObject& value, const char* name, const QString& fall
     *result = value.value(name).toString();
     return !result->contains(QChar(0)) && result->size() <= 4096;
 }
+
+bool serverSecretKey(const QString& name) {
+    return name.startsWith("GAMENOTIFY_DB_", Qt::CaseInsensitive) ||
+           name.startsWith("GAMENOTIFY_REDIS_", Qt::CaseInsensitive) ||
+           name.compare("GAMENOTIFY_ACCOUNT_PASSWORD", Qt::CaseInsensitive) == 0;
+}
 }
 
 bool loadClientConfig(const QString& applicationDirectory, const QString& explicitFile, ClientConfig* result, QString* error) {
@@ -82,14 +88,17 @@ bool serviceEnvironment(const ClientConfig& config, QProcessEnvironment* result,
         !stringField(value, "redis_password", {}, &redisPassword) ||
         !integer(value, "redis_port", 6379, 1, 65535, &redisPort) ||
         !integer(value, "redis_db", 0, 0, 15, &redisDatabase)) {
-        *error = QStringLiteral("服务配置字段不完整或格式错误。请在本机配置专用数据库账号；不要将密码发到聊天。"); return false;
+        *error = QStringLiteral("服务配置字段缺失或格式错误。请检查数据库、Redis 和端口设置。");
+        return false;
     }
-    QString scheduler = value.value("scheduler").toString("redis");
-    if (scheduler != "redis" && scheduler != "mysql") { *error = QStringLiteral("scheduler 仅支持 redis 或 mysql。"); return false; }
+    QString scheduler;
+    if (!stringField(value, "scheduler", "redis", &scheduler) || (scheduler != "redis" && scheduler != "mysql")) {
+        *error = QStringLiteral("scheduler 仅支持 redis 或 mysql。");
+        return false;
+    }
     auto environment = QProcessEnvironment::systemEnvironment();
     for (const auto& key : environment.keys()) {
-        if (key.startsWith("GAMENOTIFY_DB_") || key.startsWith("GAMENOTIFY_REDIS_") ||
-            key.startsWith("GAMENOTIFY_TEST_") || key == "GAMENOTIFY_ACCOUNT_PASSWORD") environment.remove(key);
+        if (serverSecretKey(key) || key.startsWith("GAMENOTIFY_TEST_", Qt::CaseInsensitive)) environment.remove(key);
     }
     environment.insert("GAMENOTIFY_DB_USER", user);
     environment.insert("GAMENOTIFY_DB_PASSWORD", password);
@@ -107,7 +116,7 @@ bool serviceEnvironment(const ClientConfig& config, QProcessEnvironment* result,
 }
 void removeServerSecretsFromClientEnvironment() {
     for (const auto& key : QProcessEnvironment::systemEnvironment().keys()) {
-        if (key.startsWith("GAMENOTIFY_DB_") || key.startsWith("GAMENOTIFY_REDIS_") || key == "GAMENOTIFY_ACCOUNT_PASSWORD") qunsetenv(key.toLocal8Bit().constData());
+        if (serverSecretKey(key)) qunsetenv(key.toLocal8Bit().constData());
     }
 }
 } // namespace gamenotify::launcher

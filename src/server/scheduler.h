@@ -13,7 +13,7 @@ class Scheduler {
 public:
     Scheduler();
     ~Scheduler();
-    void start();
+    void start(quint16 port);
     void stop();
     void hint(const QJsonObject& notice);
     QJsonObject stats() const;
@@ -22,6 +22,7 @@ private:
     struct Hint { quint64 id; qint64 score; bool scheduled; };
     void run();
     QString configuredMode_;
+    quint16 port_ = 0;
     redis::Config redisConfig_;
     int tickMs_ = 1000;
     int syncMs_ = 5000;

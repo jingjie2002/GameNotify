@@ -1,9 +1,10 @@
 cmake_minimum_required(VERSION 3.21)
-project(GameNotify VERSION 0.1.5 LANGUAGES CXX)
+project(GameNotify VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_AUTOMOC_PATH_PREFIX ON)
 if(MSVC)
   add_compile_options(/utf-8)
   set(GAMENOTIFY_MSVC_INCLUDE_PREFIX "" CACHE STRING "Actual /showIncludes prefix; build helper detects the compiler locale")
@@ -46,6 +47,8 @@ target_link_libraries(gamenotify_client PUBLIC gamenotify_protocol Qt5::Network)
 add_library(gamenotify_business STATIC
   src/business/notice_input.cpp
   src/business/notice_input.h
+  src/business/scheduled_time.cpp
+  src/business/scheduled_time.h
 )
 target_include_directories(gamenotify_business PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(gamenotify_business PUBLIC Qt5::Core)
@@ -86,11 +89,13 @@ add_executable(gamenotify_server
   src/server/request_handler.h
   src/server/scheduler.cpp
   src/server/scheduler.h
+  src/server/service_log.cpp
 )
 target_link_libraries(gamenotify_server PRIVATE gamenotify_repository gamenotify_protocol gamenotify_redis gamenotify_auth_repository Qt5::Network)
 
 if(GAMENOTIFY_BUILD_DESKTOP)
-  find_package(Qt5 5.15 REQUIRED COMPONENTS Svg)
+  configure_file(src/app_version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/app_version.h" @ONLY)
+  find_package(Qt5 5.15 REQUIRED COMPONENTS Svg Test)
   set(ELA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/out/dependencies/ElaWidgetTools-454cac2d57a47d3cc28577dc817793aec1881ca7/ElaWidgetTools" CACHE PATH "Pinned Ela headers")
   set(ELA_LIBRARY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/out/build/ela-release/ElaWidgetTools" CACHE PATH "Ela release DLL and import library")
   if(NOT EXISTS "${ELA_ROOT}/ElaWidget.h" OR NOT EXISTS "${ELA_LIBRARY_DIR}/ElaWidgetTools.lib" OR NOT EXISTS "${ELA_LIBRARY_DIR}/ElaWidgetTools.dll")
@@ -101,14 +106,17 @@ if(GAMENOTIFY_BUILD_DESKTOP)
   qt5_add_resources(DESKTOP_RESOURCES src/desktop/desktop_assets.qrc)
   add_library(gamenotify_ui STATIC
     src/desktop/appearance.cpp src/desktop/appearance.h
+    src/desktop/creation_journal.cpp src/desktop/creation_journal.h
     src/desktop/ui_widgets.cpp src/desktop/ui_widgets.h
     src/desktop/fluent_window.cpp src/desktop/fluent_window.h
     src/desktop/fluent_pages.cpp src/desktop/fluent_dialogs.cpp src/desktop/fluent_appearance.cpp src/desktop/fluent_accounts.cpp
+    src/desktop/fluent_creation.cpp src/desktop/fluent_diagnostics.cpp
     ${DESKTOP_RESOURCES}
   )
   set_target_properties(gamenotify_ui PROPERTIES AUTOMOC ON)
+  target_include_directories(gamenotify_ui PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/generated")
   target_compile_definitions(gamenotify_ui PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
-  target_link_libraries(gamenotify_ui PUBLIC gamenotify_client Qt5::Widgets Qt5::Svg ElaWidgetTools user32)
+  target_link_libraries(gamenotify_ui PUBLIC gamenotify_client gamenotify_business Qt5::Widgets Qt5::Svg ElaWidgetTools user32 crypt32)
   add_library(gamenotify_runtime STATIC
     src/launcher/runtime_config.cpp src/launcher/runtime_config.h
     src/launcher/single_instance.cpp src/launcher/single_instance.h
@@ -145,6 +153,7 @@ if(GAMENOTIFY_BUILD_DESKTOP)
   set_target_properties(gamenotify_single_instance_test PROPERTIES AUTOMOC ON)
   target_include_directories(gamenotify_single_instance_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   target_link_libraries(gamenotify_single_instance_test PRIVATE Qt5::Core Qt5::Network user32)
+  target_include_directories(gamenotify_single_instance_test PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
   add_test(NAME single_instance COMMAND gamenotify_single_instance_test)
   if(WIN32)
     add_executable(gamenotify_unresponsive_service_test WIN32 tests/unresponsive_service_test.cpp)
@@ -158,7 +167,7 @@ if(GAMENOTIFY_BUILD_DESKTOP)
   target_link_libraries(gamenotify_desktop PRIVATE gamenotify_ui)
   add_custom_command(TARGET gamenotify_desktop POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:ElaWidgetTools>" "$<TARGET_FILE_DIR:gamenotify_desktop>")
   add_executable(gamenotify_fluent_desktop_test tests/fluent_desktop_test.cpp)
-  target_link_libraries(gamenotify_fluent_desktop_test PRIVATE gamenotify_ui)
+  target_link_libraries(gamenotify_fluent_desktop_test PRIVATE gamenotify_ui Qt5::Test)
   add_executable(gamenotify_startup_window_test tests/startup_window_test.cpp)
   target_link_libraries(gamenotify_startup_window_test PRIVATE gamenotify_ui)
   add_executable(gamenotify_account_flows_desktop_test tests/account_flows_desktop_test.cpp)
@@ -184,16 +193,6 @@ add_test(NAME protocol_frame COMMAND gamenotify_env_smoke --frame-check)
 add_executable(gamenotify_notice_input_test tests/notice_input_test.cpp)
 target_link_libraries(gamenotify_notice_input_test PRIVATE gamenotify_business)
 add_test(NAME notice_input COMMAND gamenotify_notice_input_test)
-
-add_executable(gamenotify_desktop_flow_test
-  tests/desktop_flow_test.cpp
-  src/desktop/desktop_window.cpp
-  src/desktop/desktop_window.h
-)
-target_link_libraries(gamenotify_desktop_flow_test PRIVATE gamenotify_client Qt5::Widgets)
-
-add_executable(gamenotify_desktop_auth_test tests/desktop_auth_test.cpp src/desktop/desktop_window.cpp src/desktop/desktop_window.h)
-target_link_libraries(gamenotify_desktop_auth_test PRIVATE gamenotify_client Qt5::Widgets)
 
 add_executable(gamenotify_stage3_business_test tests/stage3-business-test.cpp)
 target_link_libraries(gamenotify_stage3_business_test PRIVATE gamenotify_repository)

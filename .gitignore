@@ -5,6 +5,7 @@
 /.env
 /.env.*
 /local-config/
+/CMakeUserPresets.json
 /GameNotify.lnk
 *.user
 *.log

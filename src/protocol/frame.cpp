@@ -36,7 +36,9 @@ std::optional<QByteArray> FrameDecoder::take(QString* error) {
     }
     if (buffer_.size() < static_cast<int>(length) + 4) return std::nullopt;
     QByteArray payload = buffer_.mid(4, static_cast<int>(length));
-    buffer_.remove(0, static_cast<int>(length) + 4);
+    const int consumed = static_cast<int>(length) + 4;
+    if (buffer_.size() == consumed) buffer_.clear();
+    else buffer_.remove(0, consumed);
     return payload;
 }
 

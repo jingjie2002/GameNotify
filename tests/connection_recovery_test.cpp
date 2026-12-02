@@ -54,7 +54,7 @@ int main(int argc,char** argv){
         bool stopped=false;QObject::connect(&runtime,&Runtime::exitReady,[&]{stopped=true;});
         auto* login=get<QPushButton>(window,"loginButton");auto* signup=get<QPushButton>(window,"registerEntry");auto* retry=get<QPushButton>(window,"loginReconnect");
         runtime.start();until([&]{return runtime.state()==Runtime::Ready&&login->isEnabled();},"guest handshake failed");
-        expect(login->text()==QStringLiteral("登录")&&signup->text()==QStringLiteral("注册"),"simplified button labels missing");
+        expect(login->text()==QStringLiteral("登录")&&signup->text()==QStringLiteral("注册玩家账号"),"login or registration action label missing");
         expect(signup->mapTo(&window,QPoint()).y()>login->mapTo(&window,QPoint()).y()&&!retry->isVisible(),"registration position or healthy retry visibility wrong");
         expect(!window.findChild<QLabel*>("accountHint"),"obsolete registration hint remains");
         for(auto* label:window.findChildren<QLabel*>())expect(!label->text().contains(QStringLiteral("系统会自动识别账号权限")),"obsolete login subtitle remains");
@@ -74,7 +74,7 @@ int main(int argc,char** argv){
         until([&]{return runtime.state()==Runtime::Probing;},"disconnect did not trigger recovery");
         expect(!retry->isVisible()&&!login->isEnabled(),"retry shown before recovery failed");
         until([&]{return runtime.state()==Runtime::Failed;},"recovery budget did not end",20000);
-        expect(retry->isVisible()&&retry->text()==QStringLiteral("重试"),"failure retry missing");
+        expect(retry->isVisible()&&retry->text()==QStringLiteral("重试连接"),"failure retry missing");
         std::cout<<"PASS automatic recovery is bounded and retry appears only on failure"<<std::endl;
         expect(server.listen(QHostAddress::LocalHost,port),"server restart failed");retry->click();
         until([&]{return runtime.state()==Runtime::Ready&&login->isEnabled();},"manual retry after service restart failed");

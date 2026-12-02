@@ -1,4 +1,5 @@
 #include "server/scheduler.h"
+#include "server/service_log.h"
 
 #include "business/repository.h"
 #include "db/connection.h"
@@ -40,7 +41,10 @@ Scheduler::Scheduler() {
 }
 
 Scheduler::~Scheduler() { stop(); }
-void Scheduler::start() { thread_ = std::thread([this] { run(); }); }
+void Scheduler::start(quint16 port) {
+    port_ = port;
+    thread_ = std::thread([this] { run(); });
+}
 void Scheduler::stop() {
     { std::lock_guard<std::mutex> lock(mutex_); stop_ = true; }
     wake_.notify_one();
@@ -70,26 +74,30 @@ void Scheduler::run() {
     QElapsedTimer clock;
     clock.start();
     bool healthy = false;
+    bool indexReady = false;
     bool syncing = false;
     quint64 cursor = 0;
     quint64 upper = 0;
     qint64 nextSync = 0;
     qint64 nextProbe = 0;
     quint64 ticks = 0, fallbackTicks = 0, pages = 0, delivered = 0;
-    QString previousMode;
+    QString previousMode, previousIndexState, transitionUtc, lastDbErrorUtc, lastDeliveryUtc;
+    unsigned int dbError = 0;
     while (true) {
         QVector<Hint> hints;
         { std::lock_guard<std::mutex> lock(mutex_);
           if (stop_) break;
           hints.swap(hints_); }
         ++ticks;
-        QString mode = configuredMode_;
+        bool openedDatabase = false;
         const qint64 now = clock.elapsed();
+        const auto deliveredBeforeTick = delivered;
         try {
             std::unique_ptr<db::Connection> connection;
             std::unique_ptr<business::Repository> repository;
             auto repo = [&]() -> business::Repository& {
                 if (!connection) {
+                    openedDatabase = true;
                     connection = std::make_unique<db::Connection>();
                     repository = std::make_unique<business::Repository>(*connection);
                 }
@@ -100,6 +108,7 @@ void Scheduler::run() {
                     if (!healthy && now >= nextProbe) {
                         client.connect();
                         healthy = true;
+                        indexReady = false;
                         syncing = false;
                         nextSync = 0;
                     }
@@ -111,7 +120,7 @@ void Scheduler::run() {
                         }
                         if (syncing || now >= nextSync) {
                             if (!syncing) {
-                                repo().recoverExpired(100);
+                                if (indexReady) repo().recoverExpired(100);
                                 upper = repo().scheduleUpperId();
                                 cursor = 0;
                                 syncing = true;
@@ -129,9 +138,12 @@ void Scheduler::run() {
                             ++pages;
                             if (batch.size() < 200) {
                                 syncing = false;
+                                indexReady = true;
                                 nextSync = now + syncMs_;
                             }
                         }
+                    }
+                    if (indexReady) {
                         const auto due = client.command({"ZRANGEBYSCORE", redisConfig_.key, "-inf",
                             QByteArray::number(QDateTime::currentMSecsSinceEpoch()), "LIMIT", "0", "100"});
                         if (due.type != '*') throw redis::Error("invalid Redis due list");
@@ -161,33 +173,62 @@ void Scheduler::run() {
                     }
                 } catch (const redis::Error&) {
                     healthy = false;
+                    indexReady = false;
                     syncing = false;
                     nextProbe = now + retryMs_;
                     client.close();
                 }
-                mode = healthy ? QStringLiteral("redis") : QStringLiteral("mysql_fallback");
             }
-            if (configuredMode_ == QStringLiteral("mysql") || !healthy) {
+            if (!indexReady) {
                 if (configuredMode_ == QStringLiteral("redis")) ++fallbackTicks;
                 delivered += static_cast<quint64>(repo().runDue(100).value(QStringLiteral("succeeded")).toInt());
             }
+            if (openedDatabase && dbError) {
+                dbError = 0;
+                logServiceEvent(port_, QStringLiteral("Scheduler database connection restored"));
+            }
         } catch (const db::DbError& error) {
-            std::cerr << "scheduler database error " << error.code() << '\n';
+            const auto code = error.code() == 0 ? 1 : error.code();
+            if (dbError != code) {
+                const auto message = QStringLiteral("Scheduler database error %1").arg(error.code());
+                std::cerr << message.toStdString() << '\n';
+                logServiceEvent(port_, message);
+            }
+            dbError = code;
+            lastDbErrorUtc = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
         } catch (const std::exception& error) {
             std::cerr << "scheduler error: " << error.what() << '\n';
         }
-        if (mode != previousMode) {
-            std::cout << "Scheduler mode: " << mode.toUtf8().constData() << std::endl;
+        if (delivered != deliveredBeforeTick) lastDeliveryUtc = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+        const QString mode = configuredMode_ == "mysql" ? QStringLiteral("mysql")
+            : indexReady ? QStringLiteral("redis") : QStringLiteral("mysql_fallback");
+        const QString indexState = configuredMode_ == "mysql" ? QStringLiteral("disabled")
+            : indexReady ? QStringLiteral("ready") : healthy ? QStringLiteral("rebuilding") : QStringLiteral("unavailable");
+        if (mode != previousMode || indexState != previousIndexState) {
+            transitionUtc = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+            const auto message = QStringLiteral("Scheduler mode: %1, Redis index: %2").arg(mode, indexState);
+            std::cout << message.toStdString() << std::endl;
+            logServiceEvent(port_, message);
             previousMode = mode;
+            previousIndexState = indexState;
         }
         { std::lock_guard<std::mutex> lock(mutex_);
           stats_ = {{QStringLiteral("mode"), mode},
+                    {QStringLiteral("redis_index"), indexState},
+                    {QStringLiteral("transition_at_utc"), transitionUtc},
+                    {QStringLiteral("database_error"), static_cast<double>(dbError)},
+                    {QStringLiteral("last_database_error_at_utc"), lastDbErrorUtc},
+                    {QStringLiteral("last_delivery_at_utc"), lastDeliveryUtc},
                     {QStringLiteral("ticks"), QString::number(ticks)},
                     {QStringLiteral("mysql_statements"), QString::number(db::Connection::threadQueryCount())},
                     {QStringLiteral("redis_commands"), QString::number(client.commands())},
                     {QStringLiteral("sync_pages"), QString::number(pages)},
                     {QStringLiteral("fallback_ticks"), QString::number(fallbackTicks)},
-                    {QStringLiteral("delivered"), QString::number(delivered)}}; }
+                    {QStringLiteral("delivered"), QString::number(delivered)}};
+          if (indexState == "rebuilding" && syncing) {
+              stats_.insert("redis_rebuild", QJsonObject{{"last_id", QString::number(cursor)}, {"through_id", QString::number(upper)}});
+          }
+        }
         std::unique_lock<std::mutex> lock(mutex_);
         wake_.wait_for(lock, std::chrono::milliseconds(tickMs_), [this] { return stop_ || !hints_.isEmpty(); });
     }

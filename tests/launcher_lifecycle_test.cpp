@@ -15,6 +15,7 @@
 #include <QMessageBox>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QThread>
@@ -52,7 +53,8 @@ int main(int argc,char** argv){
         runtime.start();until([&]{return runtime.state()==DesktopRuntime::Ready||runtime.state()==DesktopRuntime::Failed;},"startup timed out");
         if(mode=="failure"){
             expect(runtime.state()==DesktopRuntime::Failed&&failure.contains(qEnvironmentVariable("GAMENOTIFY_TEST_EXPECT_ERROR")),"readable failure absent");
-            expect(get<QLabel>(window,"footerStatus")->text()==failure,"failure not visible in native window");
+            auto* loginError = get<QLabel>(window, "loginError");
+            expect(loginError->isVisible() && loginError->text() == failure, "failure not visible on the sign-in page");
             window.close();until([&]{return stopped;},"closing failure window left owned process");step("native startup failure close exits and reclaims owned process");return 0;
         }
         expect(runtime.state()==DesktopRuntime::Ready,"service did not become ready");
@@ -106,13 +108,16 @@ int main(int argc,char** argv){
                 auto* list=get<QListWidget>(*picker,"playerList");until([&]{return list->count()==1;},"own QA player not found");
                 list->item(0)->setCheckState(Qt::Checked);get<QPushButton>(*picker,"applyPlayers")->click();settle();
                 get<QRadioButton>(window,immediate?"sendImmediate":"sendScheduled")->setChecked(true);
-                if(!immediate)get<QDateTimeEdit>(window,"sendTime")->setDateTime(QDateTime::currentDateTime().addSecs(6));
+                if (!immediate) {
+                    const auto due = QDateTime::currentDateTime().addSecs(6);
+                    get<QDateTimeEdit>(window, "sendTime")->setDateTime(QDateTime(due.date(), due.time(), Qt::UTC));
+                }
                 get<QPushButton>(window,"createNotice")->click();
                 until([&]{return get<QPushButton>(window,"cancelTask")->property("noticeStatus")== (immediate?"succeeded":"scheduled");},"runtime create or automatic delivery failed");
                 get<QPushButton>(window,"closeTask")->click();settle();
             };
             create(true);logout();login(false);
-            until([&]{return get<QPlainTextEdit>(window,"messageBody")->toPlainText()==QStringLiteral("统一启动器真实通知验收");},"player did not read actual runtime delivery");capture("03-unified-player");
+            until([&]{return get<QTextEdit>(window,"messageBody")->toPlainText()==QStringLiteral("统一启动器真实通知验收");},"player did not read actual runtime delivery");capture("03-unified-player");
             step("hidden owned service, real administrator create and player reading");
             window.navigate("settings");capture("04-runtime-settings");
             expect(get<QLabel>(window,"closePolicy")->text().contains(QStringLiteral("退出应用")),"fixed close policy absent");

@@ -1,4 +1,5 @@
 #include "business/notice_input.h"
+#include "business/scheduled_time.h"
 
 #include <QCoreApplication>
 #include <QJsonArray>
@@ -70,6 +71,30 @@ int main(int argc, char* argv[]) {
     expect(parseCreateNotice(request, now).playerIds.size() == 1,
            "deduplicate before enforcing unique target limit");
 
-    if (failures == 0) std::cout << "PASS notice input validation and canonical request hash\n";
+    request["execute_at"] = now.addDays(30).toString(Qt::ISODateWithMs);
+    expect(parseCreateNotice(request, now).executeAtUtc == now.addDays(30), "exactly 30 days is valid");
+    expectInvalid([&] { parseCreateNotice(request, now.addMSecs(-1)); }, "shifted wall clock rejects 30 days plus 1 ms");
+    expect(parseCreateNotice(request, now.addDays(31)).executeAtUtc == now.addDays(30),
+           "an overdue instant is accepted without shifting the requested UTC");
+    request["execute_at"] = "0999-12-31T23:59:59.999Z";
+    expectInvalid([&] { parseCreateNotice(request, now); }, "reject dates below MySQL DATETIME range");
+
+    using gamenotify::business::scheduledInstants;
+    const QTimeZone eastern("America/New_York");
+    expect(eastern.isValid(), "New York timezone is installed");
+    expect(scheduledInstants(QDate(2026, 3, 8), QTime(2, 30), eastern).isEmpty(), "DST gap is rejected");
+    const auto repeated = scheduledInstants(QDate(2026, 11, 1), QTime(1, 30), eastern);
+    expect(repeated == QVector<QDateTime>{QDateTime(QDate(2026, 11, 1), QTime(5, 30), Qt::UTC),
+        QDateTime(QDate(2026, 11, 1), QTime(6, 30), Qt::UTC)}, "DST fold offers both instants ordered by UTC");
+    const QTimeZone lordHowe("Australia/Lord_Howe");
+    const auto halfHour = scheduledInstants(QDate(2026, 4, 5), QTime(1, 45), lordHowe);
+    expect(lordHowe.isValid() && halfHour.size() == 2 && halfHour[0].secsTo(halfHour[1]) == 1800,
+           "DST fold may be 30 minutes");
+    const QTimeZone tokyo("Asia/Tokyo");
+    const auto crossDate = scheduledInstants(QDate(2026, 11, 26), QTime(1, 10), tokyo);
+    expect(crossDate == QVector<QDateTime>{QDateTime(QDate(2026, 11, 25), QTime(16, 10), Qt::UTC)},
+           "civil conversion can cross the UTC date");
+
+    if (failures == 0) std::cout << "PASS input hash, schedule horizon, past times, DST gaps/folds and date boundaries\n";
     return failures == 0 ? 0 : 1;
 }

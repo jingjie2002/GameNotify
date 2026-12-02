@@ -1,6 +1,6 @@
 # Runtime dependencies
 
-This local demonstration uses the following shared libraries. The packaging manifest records the actual file hashes and versions. Library license texts are included in `licenses/`; cached upstream text URLs and hashes are in `licenses/sources.json`.
+GameNotify uses the following shared libraries. The runtime manifest records their file hashes and versions. License texts, upstream locations and source hashes are available under `licenses/`.
 
 - **Qt 5.15.2** (`qt-main` Conda build): LGPL-3.0-only; QtCore, QtGui, QtWidgets, QtNetwork, QtSvg and selected Windows/image/style plugins. Upstream source: https://github.com/qt/qtbase/tree/v5.15.2, https://github.com/qt/qtsvg/tree/v5.15.2, https://github.com/qt/qtimageformats/tree/v5.15.2. Qt's ANGLE, HarfBuzz and WebP notices are also retained.
 - **ElaWidgetTools**, commit `454cac2d57a47d3cc28577dc817793aec1881ca7`: MIT. Source: https://github.com/Liniyous/ElaWidgetTools/tree/454cac2d57a47d3cc28577dc817793aec1881ca7.

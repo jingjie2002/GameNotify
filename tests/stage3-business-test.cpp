@@ -140,16 +140,24 @@ int main(int argc, char* argv[]) {
             bool idOk = false;
             bool secondsOk = false;
             const quint64 id = app.arguments().at(2).toULongLong(&idOk);
-            const int seconds = app.arguments().at(3).toInt(&secondsOk);
-            require(idOk && id > 0 && secondsOk && seconds >= 1 && seconds <= 5,
-                    "hold-lock requires a positive notice ID and 1..5 seconds");
+            const auto duration = app.arguments().at(3);
+            const bool controlled = duration == QStringLiteral("--until-released");
+            const int seconds = duration.toInt(&secondsOk);
+            require(idOk && id > 0 && (controlled || (secondsOk && seconds >= 1 && seconds <= 5)),
+                    "hold-lock requires a positive notice ID and 1..5 seconds or --until-released");
             Connection connection;
             gamenotify::db::Transaction transaction(connection);
             const auto rows = connection.query("SELECT id FROM notices WHERE id=" +
                                                 QByteArray::number(id) + " FOR UPDATE");
             require(rows.size() == 1, "notice to lock was not found");
             std::cout << "LOCKED" << std::endl;
-            std::this_thread::sleep_for(std::chrono::seconds(seconds));
+            if (controlled) {
+                std::string command;
+                require(static_cast<bool>(std::getline(std::cin, command)) && command == "release",
+                        "lock release was not requested");
+            } else {
+                std::this_thread::sleep_for(std::chrono::seconds(seconds));
+            }
             transaction.commit();
         } else if (app.arguments().size() == 1) {
             checkStaleWorker();
@@ -157,7 +165,7 @@ int main(int argc, char* argv[]) {
             checkTwoClaimants();
         } else {
             throw std::runtime_error(
-                "Usage: gamenotify_stage3_business_test [--prepare-recovery|--hold-lock ID SECONDS]");
+                "Usage: gamenotify_stage3_business_test [--prepare-recovery|--hold-lock ID SECONDS|--hold-lock ID --until-released]");
         }
     } catch (const std::exception& error) {
         std::cerr << "FAIL stage 3 business: " << error.what() << '\n';

@@ -25,6 +25,16 @@ int main(int argc,char** argv){
         QProcessEnvironment child;
         expect(gamenotify::launcher::serviceEnvironment(config,&child,&error),"service environment failed");
         expect(child.value("GAMENOTIFY_DB_PASSWORD")=="only-in-child-env"&&qEnvironmentVariable("GAMENOTIFY_DB_PASSWORD")==before,"service secrets changed parent environment");
+        write({{"db_user", "runtime_test"}, {"db_password", "only-in-child-env"}, {"scheduler", true}});
+        expect(!gamenotify::launcher::serviceEnvironment(config, &child, &error), "a non-string scheduler value was accepted");
+        const auto ambient = "gameNotify_redis_previous_password";
+        const auto account = "gameNotify_account_password";
+        expect(qputenv(ambient, "synthetic") && qputenv(account, "synthetic"), "could not set inherited test secrets");
+        write({{"db_user", "runtime_test"}, {"db_password", "only-in-child-env"}});
+        expect(gamenotify::launcher::serviceEnvironment(config, &child, &error), "service environment failed");
+        expect(!child.contains(ambient) && !child.contains(account), "mixed-case inherited secret leaked into service environment");
+        gamenotify::launcher::removeServerSecretsFromClientEnvironment();
+        expect(!qEnvironmentVariableIsSet(ambient) && !qEnvironmentVariableIsSet(account), "mixed-case inherited secret remained in the client environment");
         std::cout<<"PASS client-only config, malformed/secret rejection and child-only DB environment\n";return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

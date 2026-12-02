@@ -40,12 +40,12 @@ QJsonObject noticeJson(const db::Row& row) {
     };
 }
 
-const QByteArray kNoticeSelect =
-    "SELECT n.id,n.request_id,n.title,n.body,DATE_FORMAT(n.execute_at,'%Y-%m-%dT%H:%i:%s.%fZ'),"
-    "n.status,n.attempts,n.execution_version,"
-    "(SELECT COUNT(*) FROM notice_targets t WHERE t.notice_id=n.id),"
-    "DATE_FORMAT(n.created_at,'%Y-%m-%dT%H:%i:%s.%fZ'),COALESCE(n.last_error,'') "
-    "FROM notices n ";
+QByteArray noticeSelect(bool summaryOnly = false) {
+    return QByteArray("SELECT n.id,n.request_id,n.title,") + (summaryOnly ? "NULL," : "n.body,") +
+        "DATE_FORMAT(n.execute_at,'%Y-%m-%dT%H:%i:%s.%fZ'),n.status,n.attempts,n.execution_version,"
+        "(SELECT COUNT(*) FROM notice_targets t WHERE t.notice_id=n.id),"
+        "DATE_FORMAT(n.created_at,'%Y-%m-%dT%H:%i:%s.%fZ'),COALESCE(n.last_error,'') FROM notices n ";
+}
 
 }  // namespace
 
@@ -56,7 +56,7 @@ void Repository::addEvent(quint64 noticeId, const QByteArray& type, quint64 vers
         "," + (detail.isEmpty() ? QByteArray("NULL") : connection_.quote(detail)) + ")");
 }
 
-QJsonObject Repository::create(const CreateNoticeInput& input) {
+QJsonObject Repository::create(const CreateNoticeInput& input, const QByteArray& owner) {
     bool duplicateRequest = false;
     quint64 createdId = 0;
     {
@@ -87,14 +87,24 @@ QJsonObject Repository::create(const CreateNoticeInput& input) {
                 throw;
             }
             addEvent(createdId, "created", 0);
+            if (!owner.isEmpty()) {
+                connection_.execute("INSERT INTO notice_creation_receipts(notice_id,owner_tag) VALUES (" +
+                    number(createdId) + "," + connection_.quote(QString::fromLatin1(owner)) + ")");
+            }
             transaction.commit();
         }
     }
 
     if (duplicateRequest) {
-        const db::Rows rows = connection_.query(
-            "SELECT id,request_hash FROM notices WHERE request_id=" + connection_.quote(input.requestId));
+        const QByteArray sql = owner.isEmpty()
+            ? QByteArray("SELECT id,request_hash,'' FROM notices WHERE request_id=")
+            : QByteArray("SELECT n.id,n.request_hash,COALESCE(r.owner_tag,'') FROM notices n "
+                         "LEFT JOIN notice_creation_receipts r ON r.notice_id=n.id WHERE n.request_id=");
+        const auto rows = connection_.query(sql + connection_.quote(input.requestId));
         if (rows.size() != 1) throw std::runtime_error("duplicate request was not found after rollback");
+        if (!rows.at(0).at(2).isEmpty() && rows.at(0).at(2).toLatin1() != owner) {
+            throw BusinessError("REQUEST_CONFLICT", "request_id belongs to another creation");
+        }
         if (rows.at(0).at(1).toLatin1() != input.requestHashHex) {
             throw BusinessError("REQUEST_CONFLICT", "request_id was previously used with different content");
         }
@@ -105,9 +115,17 @@ QJsonObject Repository::create(const CreateNoticeInput& input) {
     return result;
 }
 
+QJsonObject Repository::creationResult(const QString& requestId, const QByteArray& owner) {
+    const auto rows = connection_.query(
+        "SELECT n.id FROM notices n JOIN notice_creation_receipts r ON n.id=r.notice_id WHERE n.request_id=" +
+        connection_.quote(requestId) + " AND r.owner_tag=" + connection_.quote(QString::fromLatin1(owner)));
+    if (rows.isEmpty()) throw BusinessError("NOT_FOUND", "no creation receipt for this account");
+    return {{"notice_id", rows.first().at(0)}};
+}
+
 QJsonObject Repository::get(quint64 noticeId, bool includeDetail) {
     const db::Rows rows = connection_.query(
-        kNoticeSelect + "WHERE n.id=" + number(noticeId));
+        noticeSelect() + "WHERE n.id=" + number(noticeId));
     if (rows.isEmpty()) throw BusinessError("NOT_FOUND", "notice not found");
     QJsonObject result = noticeJson(rows.at(0));
     if (includeDetail) {
@@ -131,9 +149,9 @@ QJsonObject Repository::get(quint64 noticeId, bool includeDetail) {
 }
 
 QJsonObject Repository::listNotices(int limit, std::optional<quint64> beforeId,
-                                   const QString& query, const QString& status) {
+                                   const QString& query, const QString& status, bool summaryOnly) {
     if (limit < 1 || limit > 100) throw BusinessError("INVALID_LIMIT", "notice limit must be 1..100");
-    QByteArray sql = kNoticeSelect;
+    QByteArray sql = noticeSelect(summaryOnly);
     sql += "WHERE 1=1 ";
     if (beforeId) sql += "AND n.id<" + number(*beforeId) + ' ';
     if (!query.isEmpty()) sql += "AND LOCATE(" + connection_.quote(query) + ",n.title)>0 ";
@@ -143,7 +161,9 @@ QJsonObject Repository::listNotices(int limit, std::optional<quint64> beforeId,
     QJsonArray notices;
     const int count = rows.size() < limit ? rows.size() : limit;
     for (int index = 0; index < count; ++index) {
-        notices.append(noticeJson(rows.at(index)));
+        auto notice = noticeJson(rows.at(index));
+        if (summaryOnly) notice.remove("body");
+        notices.append(notice);
     }
     const bool hasMore = rows.size() > limit;
     return {{QStringLiteral("notices"), notices}, {QStringLiteral("has_more"), hasMore},
@@ -175,10 +195,10 @@ QJsonArray Repository::inbox(quint64 playerId, int limit) {
 }
 
 QJsonObject Repository::inboxPage(quint64 playerId, int limit,
-                                  std::optional<quint64> beforeId, const QString& query) {
+                                  std::optional<quint64> beforeId, const QString& query, bool previewOnly) {
     if (limit < 1 || limit > 100) throw BusinessError("INVALID_LIMIT", "inbox limit must be 1..100");
-    QByteArray sql =
-        "SELECT id,notice_id,title,body,DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s.%fZ') "
+    QByteArray sql = QByteArray("SELECT id,notice_id,title,") + (previewOnly ? "LEFT(body,160)," : "body,") +
+        "DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s.%fZ') "
         "FROM inbox_messages WHERE player_id=" + number(playerId);
     if (beforeId) sql += " AND id<" + number(*beforeId);
     if (!query.isEmpty()) sql += " AND LOCATE(" + connection_.quote(query) + ",title)>0";
@@ -212,6 +232,14 @@ QJsonObject Repository::noticeStats() {
     }
     result.insert("all", total);
     return result;
+}
+
+QJsonObject Repository::dueBacklog() {
+    const auto rows = connection_.query(
+        "SELECT COUNT(*),COALESCE(TIMESTAMPDIFF(SECOND,MIN(execute_at),UTC_TIMESTAMP(6)),0) "
+        "FROM notices WHERE status IN ('scheduled','executing') AND execute_at<=UTC_TIMESTAMP(6)");
+    const auto& row = rows.at(0);
+    return {{"pending", row.at(0)}, {"oldest_seconds", row.at(1)}};
 }
 
 QJsonObject Repository::playerPage(int limit, std::optional<quint64> beforeId, const QString& query) {

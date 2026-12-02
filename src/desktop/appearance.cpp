@@ -99,6 +99,30 @@ bool systemAnimations() {
     return enabled;
 }
 
+std::optional<QPalette> systemContrastPalette() {
+    HIGHCONTRASTW settings{};
+    settings.cbSize = sizeof(settings);
+    if (!SystemParametersInfoW(SPI_GETHIGHCONTRAST, settings.cbSize, &settings, 0) ||
+        !(settings.dwFlags & HCF_HIGHCONTRASTON)) return std::nullopt;
+
+    const auto systemColor = [](int role) {
+        const auto value = GetSysColor(role);
+        return QColor(GetRValue(value), GetGValue(value), GetBValue(value));
+    };
+    const auto background = systemColor(COLOR_WINDOW);
+    const auto foreground = systemColor(COLOR_WINDOWTEXT);
+    QPalette palette(background, background);
+    palette.setColor(QPalette::Base, background);
+    palette.setColor(QPalette::WindowText, foreground);
+    palette.setColor(QPalette::Text, foreground);
+    palette.setColor(QPalette::ButtonText, foreground);
+    palette.setColor(QPalette::PlaceholderText, foreground);
+    palette.setColor(QPalette::Highlight, systemColor(COLOR_HIGHLIGHT));
+    palette.setColor(QPalette::HighlightedText, systemColor(COLOR_HIGHLIGHTTEXT));
+    palette.setColor(QPalette::Link, systemColor(COLOR_HOTLIGHT));
+    return palette;
+}
+
 QImage blurImage(const QImage& input, int radius) {
     QImage image = input.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     if (radius < 1 || image.isNull()) return image;
@@ -131,11 +155,19 @@ BackgroundSurface::BackgroundSurface(QWidget* parent) : QWidget(parent) {
     rebuildTimer_.setInterval(100);
     connect(&rebuildTimer_, &QTimer::timeout, this, [this] { rebuild(); });
 }
-void BackgroundSurface::setAppearance(const Appearance& appearance, bool dark, const QString& imagePath) {
+void BackgroundSurface::setAppearance(const Appearance& appearance, bool dark, const QString& imagePath, bool highContrast) {
+    const bool contrastChanged = highContrast_ != highContrast;
+    highContrast_ = highContrast;
+    if (highContrast_) {
+        rebuildTimer_.stop();
+        update();
+        for (auto* panel : findChildren<QWidget*>()) panel->update();
+        return;
+    }
     const QString path = appearance.background == "none" ? QString() : appearance.background == "custom" ? imagePath : ":/backgrounds/" + appearance.background + ".svg";
     const QDateTime modified=appearance.background=="custom"?QFileInfo(path).lastModified():QDateTime();
     const bool sourceChanged=path!=path_||modified!=loadedModified_;
-    const bool pixelsChanged=sourceChanged||dark_!=dark||appearance_.fit!=appearance.fit||appearance_.mask!=appearance.mask||appearance_.blur!=appearance.blur||appearance_.material!=appearance.material;
+    const bool pixelsChanged=contrastChanged||sourceChanged||dark_!=dark||appearance_.fit!=appearance.fit||appearance_.mask!=appearance.mask||appearance_.blur!=appearance.blur||appearance_.material!=appearance.material;
     appearance_=appearance;dark_=dark;
     if(sourceChanged){path_=path;loadedModified_=modified;original_=path.isEmpty()?QImage():QImage(path);}
     if(sourceChanged||background_.isNull()){rebuildTimer_.stop();rebuild();}
@@ -146,7 +178,7 @@ void BackgroundSurface::rebuild() {
     if (size().isEmpty()) return;
     const QSize target = width()>1600 || height()>1600 ? size().scaled(1600,1600,Qt::KeepAspectRatio) : size();
     background_ = QImage(target, QImage::Format_ARGB32_Premultiplied);
-    background_.fill(dark_ ? QColor("#182132") : QColor("#f3f6fc"));
+    background_.fill(dark_ ? QColor("#171e21") : QColor("#ffffff"));
     if (!original_.isNull()) {
         const QSize scaled = original_.size().scaled(target, appearance_.fit == "contain" ? Qt::KeepAspectRatio : Qt::KeepAspectRatioByExpanding);
         const QPoint origin((target.width() - scaled.width()) / 2, (target.height() - scaled.height()) / 2);
@@ -164,11 +196,36 @@ void BackgroundSurface::rebuild() {
 }
 void BackgroundSurface::paintEvent(QPaintEvent*) {
     QPainter painter(this); painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    if (background_.isNull()) painter.fillRect(rect(), dark_ ? QColor("#182132") : QColor("#f3f6fc"));
+    if (highContrast_) painter.fillRect(rect(), palette().color(QPalette::Window));
+    else if (background_.isNull()) painter.fillRect(rect(), dark_ ? QColor("#171e21") : QColor("#ffffff"));
     else painter.drawImage(rect(), background_);
 }
-void BackgroundSurface::resizeEvent(QResizeEvent* event) { QWidget::resizeEvent(event); rebuildTimer_.start(); }
+void BackgroundSurface::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    if (!highContrast_) rebuildTimer_.start();
+}
 void BackgroundSurface::paintPanel(QPainter& painter, QWidget* panel, const QRect& rect, int radius) const {
+    const auto name = panel->objectName();
+    const bool rail = name == "workspaceRail";
+    const bool secondary = name == "taskInspection" || name == "createPreview" ||
+                           name == "inboxReading" || name == "loginIdentity" ||
+                           name == "diagnosticsHealth" || name == "accountSummary";
+    if (highContrast_) {
+        painter.fillRect(rect, palette().color(QPalette::Window));
+        painter.setPen(palette().color(QPalette::WindowText));
+        if (rail) painter.drawLine(rect.topRight(), rect.bottomRight());
+        if (secondary && name != "diagnosticsHealth") painter.drawLine(rect.topLeft(), rect.bottomLeft());
+        return;
+    }
+    if (appearance_.material == "plain" && appearance_.background == "none") {
+        const QColor fill(rail ? (dark_ ? "#1c2828" : "#f0f4f3")
+                               : secondary ? (dark_ ? "#202b2e" : "#f7faf9") : (dark_ ? "#171e21" : "#ffffff"));
+        painter.fillRect(rect, fill);
+        painter.setPen(QColor(dark_ ? "#354644" : "#dce5e2"));
+        if (rail) painter.drawLine(rect.topRight(), rect.bottomRight());
+        if (secondary && name != "diagnosticsHealth") painter.drawLine(rect.topLeft(), rect.bottomLeft());
+        return;
+    }
     painter.setRenderHint(QPainter::Antialiasing);
     QPainterPath clip; clip.addRoundedRect(QRectF(rect).adjusted(.5, .5, -.5, -.5), radius, radius);
     painter.setClipPath(clip);
@@ -179,11 +236,11 @@ void BackgroundSurface::paintPanel(QPainter& painter, QWidget* panel, const QRec
                             double(rect.width()) * blurred_.width() / width(), double(rect.height()) * blurred_.height() / height());
         painter.drawImage(QRectF(rect), blurred_, source);
     }
-    QColor fill(appearance_.material=="soft" ? (dark_?"#2b3548":"#f4f6fc") : (dark_ ? "#222e42" : "#ffffff"));
+    QColor fill(appearance_.material=="soft" ? (dark_?"#273639":"#f5f9f8") : (dark_ ? "#202b2e" : "#ffffff"));
     fill.setAlpha(glass ? appearance_.opacity * 255 / 100 : 255);
     painter.fillPath(clip, fill);
     painter.setClipping(false);
-    painter.setPen(QPen(dark_ ? QColor(111, 134, 166, 85) : QColor(172, 192, 221, 105), 1));
+    painter.setPen(QPen(dark_ ? QColor(111, 136, 129, 85) : QColor(165, 187, 181, 105), 1));
     painter.drawPath(clip);
 }
 Panel::Panel(BackgroundSurface* surface, QWidget* parent) : QWidget(parent), surface_(surface) { setObjectName("surfacePanel"); }

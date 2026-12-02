@@ -1,6 +1,8 @@
 #include "auth/accounts.h"
 #include "auth/password.h"
 
+#include <QCryptographicHash>
+#include <QMessageAuthenticationCode>
 #include <QRegularExpression>
 #include <limits>
 
@@ -15,9 +17,15 @@ Principal principal(const db::Row& row) {
     p.role = row.at(3);
     if (!row.at(4).isEmpty()) p.playerId = row.at(4).toULongLong();
     p.authVersion = row.at(5).toULongLong();
+    if (p.role == "admin") {
+        const auto identity = QByteArray::number(p.id) + ':' + row.at(8).toLatin1();
+        p.creationOwner = QCryptographicHash::hash(identity, QCryptographicHash::Sha256).toHex();
+    }
     return p;
 }
-const QByteArray select = "SELECT id,username,display_name,role,COALESCE(player_id,''),auth_version,enabled,password_hash FROM app_accounts ";
+const QByteArray select =
+    "SELECT id,username,display_name,role,COALESCE(player_id,''),auth_version,enabled,password_hash,"
+    "DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s.%f') FROM app_accounts ";
 
 // Database-scoped lock coordinates all account creation, including the recovery CLI.
 // It needs no schema privileges and also protects server-assigned player IDs.
@@ -60,13 +68,23 @@ Principal Accounts::authenticate(const QString& username, const QString& passwor
     return principal(rows.at(0));
 }
 
+QByteArray Accounts::creationRecoveryKey(const Principal& p) {
+    const auto rows = connection_.query("SELECT HEX(secret),@@server_uuid,DATABASE() FROM creation_recovery_key WHERE id=1");
+    if (rows.isEmpty()) throw db::DbError(0, "missing creation recovery key");
+    const auto& row = rows.first();
+    const auto key = QByteArray::fromHex(row.at(0).toLatin1());
+    const auto scope = row.at(1).toUtf8() + '\n' + row.at(2).toUtf8() + '\n' + p.creationOwner;
+    return QMessageAuthenticationCode::hash(scope, key, QCryptographicHash::Sha256);
+}
+
 void Accounts::validate(const Principal& p) {
     const db::Rows rows = connection_.query(select + "WHERE id=" + QByteArray::number(p.id));
     if (rows.isEmpty() || rows.at(0).at(6) != QStringLiteral("1")) {
         throw AuthError("AUTH_INVALID", "account session is no longer valid");
     }
     const auto current = principal(rows.at(0));
-    if (current.authVersion != p.authVersion || current.role != p.role || current.playerId != p.playerId) {
+    if (current.authVersion != p.authVersion || current.role != p.role || current.playerId != p.playerId ||
+        current.creationOwner != p.creationOwner) {
         throw AuthError("AUTH_INVALID", "account session is no longer valid");
     }
 }
@@ -99,13 +117,6 @@ QJsonObject Accounts::insert(const QString& username, const QString& displayName
 bool Accounts::adminInitialized() {
     // Disabled administrators still close setup; disabling must not reopen privilege creation.
     return !connection_.query("SELECT id FROM app_accounts WHERE role='admin' LIMIT 1").isEmpty();
-}
-
-void Accounts::ensureDefaultAdmin() {
-    CreationLock lock(connection_);
-    // Role, rather than the original username, keeps renamed/disabled administrators intact.
-    if (adminInitialized()) return;
-    insert("admin", QStringLiteral("管理员"), "admin", std::nullopt, hashPassword("admin123456"));
 }
 
 QJsonObject Accounts::registerPlayer(const QString& username, const QString& displayName, const QString& password) {

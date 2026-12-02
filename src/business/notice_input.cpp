@@ -44,6 +44,14 @@ quint64 parsePlayerId(const QJsonValue& value) {
 
 }  // namespace
 
+QString canonicalRequestId(const QString& value) {
+    static const QRegularExpression uuidPattern(
+        QStringLiteral("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"));
+    const auto id = value.toLower();
+    if (!uuidPattern.match(id).hasMatch()) throw InputError("invalid request_id UUID");
+    return id;
+}
+
 CreateNoticeInput parseCreateNotice(const QJsonObject& object, const QDateTime& nowUtc) {
     const QStringList allowed = {QStringLiteral("request_id"), QStringLiteral("title"),
                                  QStringLiteral("body"), QStringLiteral("execute_at"),
@@ -60,10 +68,7 @@ CreateNoticeInput parseCreateNotice(const QJsonObject& object, const QDateTime& 
     }
 
     CreateNoticeInput input;
-    input.requestId = object.value(QStringLiteral("request_id")).toString().toLower();
-    const QRegularExpression uuidPattern(
-        QStringLiteral("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"));
-    if (!uuidPattern.match(input.requestId).hasMatch()) throw InputError("invalid request_id UUID");
+    input.requestId = canonicalRequestId(object.value(QStringLiteral("request_id")).toString());
 
     input.title = object.value(QStringLiteral("title")).toString();
     input.body = object.value(QStringLiteral("body")).toString();
@@ -80,7 +85,8 @@ CreateNoticeInput parseCreateNotice(const QJsonObject& object, const QDateTime& 
         throw InputError("execute_at must be YYYY-MM-DDTHH:mm:ss.mmmZ");
     }
     input.executeAtUtc = QDateTime::fromString(when, Qt::ISODateWithMs);
-    if (!input.executeAtUtc.isValid() || input.executeAtUtc.offsetFromUtc() != 0) {
+    if (!input.executeAtUtc.isValid() || input.executeAtUtc.offsetFromUtc() != 0 ||
+        input.executeAtUtc.date().year() < 1000) {
         throw InputError("invalid UTC execute_at");
     }
     input.executeAtUtc = input.executeAtUtc.toUTC();

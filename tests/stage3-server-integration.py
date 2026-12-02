@@ -81,22 +81,29 @@ def wait_status(peer, notice_id, status, seconds=12):
     raise AssertionError(f"notice {notice_id} did not become {status}")
 
 
-def launch(port, env):
+def launch(port, env, *, log=None):
     process = subprocess.Popen(
         [str(SERVER), str(port)], cwd=ROOT, env=env,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        stdout=log if log is not None else subprocess.PIPE,
+        stderr=subprocess.STDOUT if log is not None else subprocess.PIPE,
         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
     )
-    for _ in range(60):
-        try:
-            with peer_at(port):
-                return process
-        except OSError:
-            if process.poll() is not None:
-                stdout, stderr = process.communicate()
-                raise AssertionError(f"server exited at startup: {stdout!r} {stderr!r}")
-            time.sleep(0.1)
-    raise AssertionError("server did not listen within six seconds")
+    try:
+        for _ in range(60):
+            try:
+                with peer_at(port):
+                    return process
+            except OSError:
+                if process.poll() is not None:
+                    stdout, stderr = process.communicate()
+                    raise AssertionError(f"server exited at startup: {process.returncode}, {stdout!r} {stderr!r}")
+                time.sleep(0.1)
+        raise AssertionError("server did not listen within six seconds")
+    except BaseException:
+        if process.poll() is None:
+            process.kill()
+            process.communicate(timeout=8)
+        raise
 
 
 def stop_gracefully(process):
@@ -213,8 +220,8 @@ def main():
                 peer, "阶段三退出回收", datetime.now(timezone.utc) + timedelta(days=1)
             )
             holder = subprocess.Popen(
-                [str(BUSINESS_TEST), "--hold-lock", shutdown_id, "4"], cwd=ROOT, env=env,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                [str(BUSINESS_TEST), "--hold-lock", shutdown_id, "--until-released"], cwd=ROOT, env=env,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
             )
             try:
@@ -222,16 +229,40 @@ def main():
                 queued = [request("cancel_notice", {"notice_id": shutdown_id}) for _ in range(65)]
                 peer.sendall(b"".join(frame(auth_support.bind(peer, item)) for item in queued))
                 assert receive(peer)["code"] == "SERVER_BUSY", "shutdown queue was not saturated"
-                started = time.monotonic()
-                stop_gracefully(server)
-                assert time.monotonic() - started >= 2, "shutdown did not wait for in-flight workers"
-                server = None
-                holder.communicate(timeout=10)
+                # A full application queue can precede the first worker reaching MySQL.
+                cancel_sql = f"SELECT status,execution_version FROM notices WHERE id={int(shutdown_id)} FOR UPDATE"
+                wait_deadline = time.monotonic() + 3
+                while time.monotonic() < wait_deadline:
+                    processes = auth_support.sql(env, "SHOW FULL PROCESSLIST")
+                    if any(row.split("\t")[-1] == cancel_sql for row in processes):
+                        break
+                    time.sleep(0.05)
+                else:
+                    raise AssertionError("no cancellation reached the locked MySQL row before shutdown")
+                assert holder.poll() is None, "the test lock holder exited before shutdown"
+                server.send_signal(signal.CTRL_BREAK_EVENT)
+                peer.settimeout(5)
+                try:
+                    assert peer.recv(1) == b"", "shutdown did not close the client connection"
+                except ConnectionResetError:
+                    pass
+                try:
+                    server.wait(timeout=0.25)
+                except subprocess.TimeoutExpired:
+                    pass
+                else:
+                    raise AssertionError(f"service exited {server.returncode} while a MySQL cancellation was blocked")
+                holder.communicate(input="release\n", timeout=10)
                 assert holder.returncode == 0, "shutdown lock helper failed"
+                stdout, stderr = server.communicate(timeout=12)
+                assert server.returncode == 0, (server.returncode, stdout, stderr)
+                server = None
+                assert auth_support.sql(env, f"SELECT status FROM notices WHERE id={int(shutdown_id)}") == ["canceled"], \
+                    "the in-flight cancellation did not finish after the lock was released"
             finally:
                 if holder.poll() is None:
                     holder.kill()
-                    holder.communicate()
+                    holder.wait(timeout=5)
         print("PASS graceful shutdown waits for in-flight database workers", flush=True)
 
         server = launch(port, env)

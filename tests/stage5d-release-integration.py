@@ -1,4 +1,5 @@
 """Real packaged Windows entry/lifecycle checks, with isolated data and child processes."""
+from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
 import os
@@ -55,7 +56,9 @@ class Ignore(socketserver.BaseRequestHandler):
 def main():
     out=support.ROOT/'out/stage5d';out.mkdir(parents=True,exist_ok=True)
     result_file=out/'release-integration.json';result_file.write_text('{"passed":false}',encoding='utf-8')
-    env=support.environment();support.prepare_admin(env)
+    env = support.environment()
+    env["GAMENOTIFY_SCHEDULER"] = "mysql"
+    support.prepare_admin(env)
     local_record=json.loads((out/'package-local.json').read_text(encoding='utf-8-sig'))
     client_record=json.loads((out/'package-client.json').read_text(encoding='utf-8-sig'))
     tag=uuid.uuid4().hex[:12];qa=out/('qa-'+tag)
@@ -132,6 +135,25 @@ def main():
         reuse_port=server.free_port();external=server.launch(env,reuse_port)
         native(client,'reuse',reuse_port,False)
         assert hello(reuse_port) and external.poll() is None,'reused independent service stopped on client exit'
+        with support.peer_at(reuse_port) as admin:
+            due = datetime.now(timezone.utc) + timedelta(seconds=2)
+            response = server.exchange(admin, "create_notice", {
+                "title": "Qt5D-" + tag + "-independent",
+                "body": "独立服务在桌面退出后继续调度",
+                "execute_at": due.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+                "player_ids": [player],
+            })
+            assert response["ok"], "independent scheduled notice was not accepted"
+            independent_id = response["data"]["id"]
+            notices.append(independent_id)
+        wait_until(lambda: support.sql(env, "SELECT status FROM notices WHERE id=" + independent_id) == ["succeeded"],
+                   "independent service did not deliver while the client was closed", seconds=9)
+        receipts = support.sql(env, "SELECT m.player_id,TIMESTAMPDIFF(MICROSECOND,n.execute_at,m.created_at) "
+                               "FROM inbox_messages m JOIN notices n ON n.id=m.notice_id WHERE n.id=" + independent_id)
+        assert len(receipts) == 1, "independent service did not deliver exactly one message"
+        recipient, delay_us = receipts[0].split("\t")
+        assert recipient == player and 0 <= int(delay_us) <= 5_000_000, "independent delivery missed its recipient or time window"
+        print(f"PASS independent service delivered with client closed (delay={int(delay_us) / 1000:.1f} ms)", flush=True)
         native(client,'no-tray',reuse_port,False)
         assert hello(reuse_port) and external.poll() is None,'no-tray client stopped independent service'
         native(local,'failure',reuse_port,True,'独立运行')
@@ -165,7 +187,7 @@ def main():
         print('PASS readable occupied-port/DB/missing-config/offline failures and repaired real entry',flush=True)
     finally:
         server.stop(process);server.stop(external)
-        notices+=support.sql(env,'SELECT id FROM notices WHERE title IN ('+','.join(support.sql_string('Qt5D-'+tag+'-'+name) for name in ('immediate','future'))+')')
+        notices+=support.sql(env,'SELECT id FROM notices WHERE title IN ('+','.join(support.sql_string('Qt5D-'+tag+'-'+name) for name in ('immediate','future','independent'))+')')
         if notices:
             ids=','.join(set(notices))
             support.sql(env,'START TRANSACTION; DELETE FROM notice_events WHERE notice_id IN ('+ids+'); DELETE FROM inbox_messages WHERE notice_id IN ('+ids+'); DELETE FROM notice_targets WHERE notice_id IN ('+ids+'); DELETE FROM notices WHERE id IN ('+ids+'); COMMIT;')
@@ -176,6 +198,7 @@ def main():
     print('PASS isolated release QA data cleaned and existing notice IDs retained',flush=True)
     result_file.write_text(json.dumps({'passed':True,'runs':runs,'clean_windows_path':True,'archives_without_local_db_config':True,
         'client_has_no_service_or_mysql':True,'normal_and_parent_death_cleanup':True,'overdue_recovery_single_message':True,
+        'independent_delivery_after_client_exit':True,
         'qa_data_cleaned':True,'preexisting_notices':len(before_ids),'screens':sorted(p.name for p in (out/'screens').glob('*.png'))},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 if __name__=='__main__':main()

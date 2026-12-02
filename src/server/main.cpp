@@ -1,4 +1,5 @@
 #include "server/notice_server.h"
+#include "server/service_log.h"
 #include "db/connection.h"
 #include "auth/accounts.h"
 
@@ -10,6 +11,37 @@
 #include <atomic>
 #include <iostream>
 #include <memory>
+
+namespace {
+void checkSchema(gamenotify::db::Connection& connection) {
+    connection.query("SELECT id,username,role,player_id,auth_version,created_at FROM app_accounts LIMIT 0");
+    connection.query("SELECT notice_id,owner_tag FROM notice_creation_receipts LIMIT 0");
+    const auto versions = connection.query(
+        "SELECT version FROM schema_migrations WHERE version IN ('005-accounts','006-creation-recovery')");
+    const auto recovery = connection.query("SELECT id FROM creation_recovery_key WHERE id=1");
+    if (versions.size() != 2 || recovery.isEmpty()) {
+        throw gamenotify::db::DbError(0, "required migrations are 005-accounts and 006-creation-recovery");
+    }
+}
+
+int databaseStatus() {
+    try {
+        gamenotify::db::Connection connection;
+        try {
+            checkSchema(connection);
+            if (gamenotify::auth::Accounts(connection).adminInitialized()) return 0;
+            std::cerr << "Create the first administrator with gamenotify_accounts before starting the service.\n";
+            return 23;
+        } catch (const gamenotify::db::DbError& error) {
+            std::cerr << "Check database migrations 005 and 006 and the runtime permissions (code " << error.code() << ").\n";
+            return 21;
+        }
+    } catch (const gamenotify::db::DbError& error) {
+        std::cerr << "Cannot connect to the application database (code " << error.code() << ").\n";
+        return 20;
+    }
+}
+}
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -28,6 +60,8 @@ BOOL WINAPI onConsoleControl(DWORD event) {
 
 int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
+    app.setOrganizationName(QStringLiteral("GameNotify"));
+    app.setApplicationName(QStringLiteral("GameNotify"));
     const QStringList args = app.arguments();
     const bool managed=args.size()==6&&args.at(2)=="--stop-event"&&args.at(4)=="--parent-pid";
     if (args.size() > 2 && !managed) {
@@ -57,30 +91,18 @@ int main(int argc, char* argv[]) {
         std::cerr << "MySQL client initialization failed\n";
         return 1;
     }
-    if(managed){
-        try{
-            gamenotify::db::Connection connection;
-            try{
-                connection.query("SELECT id,username,role,player_id,auth_version FROM app_accounts LIMIT 0");
-                const auto versions=connection.query("SELECT version FROM schema_migrations WHERE version='005-accounts'");
-                if(versions.isEmpty())throw gamenotify::db::DbError(0,"missing account migration");
-            }catch(const gamenotify::db::DbError&){
+    const int databaseFailure = databaseStatus();
+    if (databaseFailure) {
+        gamenotify::server::logServiceEvent(static_cast<quint16>(port),
+            QStringLiteral("Database startup check failed (status %1)").arg(databaseFailure));
 #ifdef Q_OS_WIN
-                closeOwnership();
+        closeOwnership();
 #endif
-                mysql_library_end();return 21;
-            }
-        }catch(const gamenotify::db::DbError&){
-#ifdef Q_OS_WIN
-            closeOwnership();
-#endif
-            mysql_library_end();return 20;
-        }
+        mysql_library_end();
+        return databaseFailure;
     }
     std::unique_ptr<gamenotify::server::NoticeServer> server;
     try {
-        gamenotify::db::Connection connection;
-        gamenotify::auth::Accounts(connection).ensureDefaultAdmin();
         server = std::make_unique<gamenotify::server::NoticeServer>();
     } catch (const std::exception& error) {
         std::cerr << "Server configuration failed: " << error.what() << '\n';
@@ -94,6 +116,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
     std::cout << "GameNotify listening on 127.0.0.1:" << server->port() << std::endl;
+    gamenotify::server::logServiceEvent(static_cast<quint16>(port), QStringLiteral("Notification service started"));
     QObject::connect(&app, &QCoreApplication::aboutToQuit, server.get(), &gamenotify::server::NoticeServer::stop);
 #ifdef Q_OS_WIN
     SetConsoleCtrlHandler(onConsoleControl, TRUE);
@@ -109,6 +132,7 @@ int main(int argc, char* argv[]) {
 #endif
     const int result = app.exec();
     server->stop();
+    gamenotify::server::logServiceEvent(static_cast<quint16>(port), QStringLiteral("Notification service stopped"));
 #ifdef Q_OS_WIN
     SetConsoleCtrlHandler(onConsoleControl, FALSE);
     closeOwnership();

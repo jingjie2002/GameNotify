@@ -4,7 +4,6 @@ import importlib.util
 import json
 import os
 import secrets
-import shutil
 import subprocess
 import sys
 import threading
@@ -32,10 +31,10 @@ def main():
     before_notices = set(support.sql(env, "SELECT id FROM notices"))
     before_players = set(support.sql(env, "SELECT id FROM players"))
     before_accounts = set(support.sql(env, "SELECT id FROM app_accounts"))
-    can_bootstrap = support.sql(env, "SELECT COUNT(*) FROM app_accounts WHERE role='admin'")[0] == "0"
-    initial_password = "admin123456" if can_bootstrap else secrets.token_hex(3)
+    initially_empty = not support.sql(env, "SELECT id FROM app_accounts WHERE role='admin' LIMIT 1")
+    initial_password = secrets.token_urlsafe(18)
     changed_password = secrets.token_hex(3)
-    native_admin = "admin" if can_bootstrap else "qa5e_native_" + tag
+    native_admin = "qa5e_native_" + tag
     renamed_admin = "qa5e_new_" + tag
     qa_admin, qa_password = "qa5e_a_" + tag, secrets.token_urlsafe(24)
     ui_player, ui_password = "qa5e_ui_" + tag, secrets.token_hex(3)
@@ -115,16 +114,22 @@ def main():
                      "checks": [line[5:] for line in text.splitlines() if line.startswith("PASS ")]})
 
     try:
-        shutil.copy2(support.ROOT / "out/stage5c/build.log", folder / "build.log")
+        if initially_empty:
+            unprovisioned = subprocess.run(
+                [str(support.BUILD / "gamenotify_server.exe"), str(port)],
+                cwd=support.ROOT, env=env, capture_output=True, timeout=15,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+            assert unprovisioned.returncode == 23 and b"gamenotify_accounts" in unprovisioned.stderr
+            assert not support.sql(env, "SELECT id FROM app_accounts WHERE role='admin' LIMIT 1")
+            passed("fresh database requires explicit local administrator provisioning")
+        support.account_command(env, "create", native_admin, initial_password, "admin")
+        account_names.update((native_admin, renamed_admin))
         process = server.launch(env, port)
         expect_code(raw("account_setup"), "UNKNOWN_OP")
         expect_code(raw("initialize_admin", {"password": initial_password}), "UNKNOWN_OP")
         expect_code(raw("change_password", {"old_password": initial_password, "new_password": changed_password}), "AUTH_REQUIRED")
         expect_code(raw("change_username", {"current_password": initial_password, "new_username": renamed_admin}), "AUTH_REQUIRED")
-        if not can_bootstrap:
-            support.account_command(env, "create", native_admin, initial_password, "admin")
-            account_names.add(native_admin)
-            account_names.add(renamed_admin)
         with support.peer_at(port, username=native_admin, password=initial_password) as admin:
             original_native = server.exchange(admin, "whoami")["data"]["account"]
             assert original_native["role"] == "admin"
@@ -134,16 +139,10 @@ def main():
         with support.peer_at(port, username=renamed_admin, password=changed_password) as admin:
             profile = server.exchange(admin, "whoami")["data"]["account"]
             assert profile["id"] == original_native["id"] and profile["role"] == "admin"
-        if can_bootstrap:
-            assert support.sql(env, "SELECT COUNT(*) FROM app_accounts WHERE username='admin'")[0] == "0", "restart recreated original admin username"
-            # Restore only the newly seeded account from this run through authenticated operations.
-            with support.peer_at(port, username=renamed_admin, password=changed_password) as admin:
-                assert server.exchange(admin, "change_username", {"current_password": changed_password, "new_username": "admin"})["ok"]
-            with support.peer_at(port, username="admin", password=changed_password) as admin:
-                assert server.exchange(admin, "change_password", {"old_password": changed_password, "new_password": "admin123456"})["ok"]
-            with support.peer_at(port, username="admin", password="admin123456") as admin:
-                assert server.exchange(admin, "whoami")["data"]["account"]["id"] == original_native["id"]
-        passed("automatic default admin, removed initialization, authenticated account settings and restart persistence")
+        assert not support.sql(env, "SELECT id FROM app_accounts WHERE username=" + support.sql_string(native_admin))
+        if initially_empty:
+            assert support.sql(env, "SELECT id FROM app_accounts WHERE role='admin'") == [original_native["id"]]
+        passed("local administrator provisioning, authenticated account settings and restart persistence")
 
         support.account_command(env, "create", qa_admin, qa_password, "admin")
         account_names.add(qa_admin)
@@ -264,7 +263,7 @@ def main():
     assert before_accounts.issubset(set(support.sql(env, "SELECT id FROM app_accounts"))), "existing accounts removed"
     passed("owned QA accounts, players and notices cleaned; all preexisting IDs preserved")
     output.write_text(json.dumps({"passed": True, "checks": checks, "runs": runs,
-        "default_admin_created": can_bootstrap, "admin_settings_native_verified": True, "preexisting_notices": len(before_notices),
+        "empty_database_provisioning_verified": initially_empty, "admin_settings_native_verified": True, "preexisting_notices": len(before_notices),
         "preexisting_players": len(before_players), "preexisting_accounts": len(before_accounts),
         "qa_data_cleaned": True, "screens": sorted(path.name for path in (folder / "screens").glob("*.png"))}, ensure_ascii=False, indent=2), encoding="utf-8")
 

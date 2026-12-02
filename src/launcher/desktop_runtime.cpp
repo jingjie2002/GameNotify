@@ -94,9 +94,10 @@ DesktopRuntime::DesktopRuntime(ClientConfig config, desktop::FluentWindow* windo
         if(closing_){finishExit();return;}
         serviceJob_.clear();
         if(state_==Failed)return;
-        if(wasReady_&&code!=20&&code!=21){recoverConnection();return;}
+        if(wasReady_&&code!=20&&code!=21&&code!=23){recoverConnection();return;}
         if(code==20)fail(QStringLiteral("数据库无法连接。请检查 MySQL 是否运行，以及服务目录中的数据库配置。"));
-        else if(code==21)fail(QStringLiteral("数据库结构未准备好。请按账号配置说明确认 005 迁移与运行账号权限。"));
+        else if(code==21)fail(QStringLiteral("数据库结构未准备好。请检查 005、006 迁移及运行账号权限。"));
+        else if(code==23)fail(QStringLiteral("尚未创建管理员。请按发行说明使用本机账号工具创建，然后重试。"));
         else fail(QStringLiteral("通知服务已停止或启动失败。可以检查配置后点击重试；已有通知将在恢复后继续处理。"));
     });
     connect(&killTimer_, &QTimer::timeout, this, [this]{serviceJob_.terminate();if(ownsService())process_.kill();});

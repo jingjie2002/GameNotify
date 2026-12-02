@@ -25,6 +25,11 @@
     "sha256": "2a886915de4f296cdae5ed67064f86dba01d0c55286d86e8487f2a5caaf40216"
   },
   {
+    "file": "ElaWidgetTools.txt",
+    "url": "https://raw.githubusercontent.com/Liniyous/ElaWidgetTools/454cac2d57a47d3cc28577dc817793aec1881ca7/LICENSE",
+    "sha256": "3c44bfd93a64e6d0e6f324f68ab0d3d21f3b97b9bc7573bd445a50d8855c88d2"
+  },
+  {
     "file": "OpenSSL.txt",
     "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.0.16/LICENSE.txt",
     "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"

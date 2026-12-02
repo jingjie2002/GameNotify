@@ -94,6 +94,9 @@ QByteArray Connection::quote(const QString& value) const {
     QByteArray escaped(bytes.size() * 2 + 1, Qt::Uninitialized);
     const unsigned long size = mysql_real_escape_string_quote(handle_, escaped.data(),
         bytes.constData(), static_cast<unsigned long>(bytes.size()), '\'');
+    if (size >= static_cast<unsigned long>(escaped.size())) {
+        throw DbError(mysql_errno(handle_), "database string could not be escaped");
+    }
     escaped.resize(static_cast<int>(size));
     return QByteArray("'") + escaped + "'";
 }

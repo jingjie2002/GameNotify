@@ -1,6 +1,5 @@
 #include "client/notice_client.h"
 
-#include <QDateTime>
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QUuid>
@@ -10,9 +9,11 @@
 namespace gamenotify::client {
 
 NoticeClient::NoticeClient(QObject* parent) : QObject(parent) {
+    clock_.start();
     expires_.setSingleShot(true);
+    expires_.setTimerType(Qt::PreciseTimer);
     connect(&expires_, &QTimer::timeout, this, [this] {
-        clearSession(QStringLiteral("登录已过期，请重新登录"));
+        clearSession(SessionEnd::Expired, QStringLiteral("登录已过期，请重新登录"));
     });
     heartbeat_.setInterval(25000);
     connect(&heartbeat_, &QTimer::timeout, this, [this] {
@@ -23,28 +24,32 @@ NoticeClient::NoticeClient(QObject* parent) : QObject(parent) {
     heartbeat_.start();
     timeouts_.setInterval(500);
     connect(&timeouts_, &QTimer::timeout, this, [this] {
+        const auto now = clock_.elapsed();
+        // Callbacks can clear or replace other pending requests.
         const auto ids = pending_.keys();
         for (const auto& id : ids) {
-            if (!pending_.contains(id) || pending_.value(id).deadline > QDateTime::currentMSecsSinceEpoch()) continue;
-            const auto pending = pending_.take(id);
+            const auto it = pending_.find(id);
+            if (it == pending_.end() || it->deadline > now) continue;
+            const auto pending = *it;
+            pending_.erase(it);
             if (pending.quiet) {
                 emit transportError(QStringLiteral("通知服务响应超时"));
                 socket_.abort();
                 break;
             }
             if (pending.op == "login") {
-                clearSession(QStringLiteral("登录超时，请重连后重试"));
+                clearSession(SessionEnd::LoginTimedOut, QStringLiteral("登录超时，请重连后重试"));
                 socket_.abort();
             }
             emit response(pending.op, {{"request_id", id}, {"ok", false}, {"code", "CLIENT_TIMEOUT"},
-                {"message", QStringLiteral("请求超时；创建重试需保留原请求 ID")}});
+                {"message", QStringLiteral("等待服务响应超时")}});
         }
     });
     timeouts_.start();
     connect(&socket_, &QTcpSocket::connected, this, &NoticeClient::connected);
     connect(&socket_, &QTcpSocket::readyRead, this, &NoticeClient::readResponses);
     connect(&socket_, &QTcpSocket::disconnected, this, [this] {
-        clearSession(QStringLiteral("连接已断开，正在恢复连接"));
+        clearSession(SessionEnd::Disconnected, QStringLiteral("连接已断开，正在恢复连接"));
         decoder_ = protocol::FrameDecoder{};
         emit disconnected();
     });
@@ -54,24 +59,26 @@ NoticeClient::NoticeClient(QObject* parent) : QObject(parent) {
 
 NoticeClient::~NoticeClient() { QObject::disconnect(&socket_, nullptr, this, nullptr); socket_.abort(); }
 
-void NoticeClient::clearSession(const QString& reason) {
+void NoticeClient::clearSession(SessionEnd reason, const QString& message) {
     ++generation_;
     token_.clear();
+    creationRecoveryKey_.fill('\0');
+    creationRecoveryKey_.clear();
     account_ = {};
     pending_.clear();
     expires_.stop();
-    emit sessionEnded(reason);
+    emit sessionEnded(reason, message);
 }
 
 void NoticeClient::connectToServer(quint16 port) {
     socket_.abort();
-    clearSession(QStringLiteral("尚未登录"));
+    clearSession(SessionEnd::Connecting, QStringLiteral("尚未登录"));
     decoder_ = protocol::FrameDecoder{};
     socket_.connectToHost(QHostAddress::LocalHost, port);
 }
 
 bool NoticeClient::login(const QString& username, const QString& password, const QString& expectedRole) {
-    clearSession(QStringLiteral("正在登录"));
+    clearSession(SessionEnd::LoginStarted, QStringLiteral("正在登录"));
     QJsonObject data{{"username", username}, {"password", password}};
     if (!expectedRole.isEmpty()) data.insert("expected_role", expectedRole);
     return !send("login", data, {}, {}).isEmpty();
@@ -94,7 +101,7 @@ QString NoticeClient::changeUsername(const QString& currentPassword, const QStri
 
 void NoticeClient::logout() {
     const QString token = token_;
-    clearSession(QStringLiteral("已退出登录"));
+    clearSession(SessionEnd::LoggedOut, QStringLiteral("已退出登录"));
     if (isConnected()) send("logout", {}, {}, token);
 }
 
@@ -117,7 +124,7 @@ QString NoticeClient::send(const QString& op, const QJsonObject& data, const QSt
         const QByteArray wire = protocol::encodeFrame(QJsonDocument(value).toJson(QJsonDocument::Compact));
         if (socket_.write(wire) < 0) throw std::runtime_error("socket write failed");
     } catch (const std::exception&) { emit transportError(QStringLiteral("请求发送失败或超过协议上限")); return {}; }
-    pending_.insert(id, {op, generation_, QDateTime::currentMSecsSinceEpoch() + 15000, quiet});
+    pending_.insert(id, {op, generation_, clock_.elapsed() + 15000, quiet});
     return id;
 }
 
@@ -140,11 +147,12 @@ void NoticeClient::readResponses() {
 
 void NoticeClient::handle(const QJsonObject& value) {
     const QString id = value.value("request_id").toString();
-    if (!pending_.contains(id)) return;
-    const auto pending = pending_.value(id);
+    const auto it = pending_.find(id);
+    if (it == pending_.end()) return;
+    const auto pending = *it;
     // Echoed generation also rejects an old reply when a caller reuses an ID after switching accounts.
     if (pending.generation != generation_ || value.value("client_generation").toString() != QString::number(generation_)) return;
-    pending_.remove(id);
+    pending_.erase(it);
     if (!value.value("ok").isBool() || !value.value("code").isString()) {
         emit transportError(QStringLiteral("服务端响应包络错误")); socket_.abort(); return;
     }
@@ -152,21 +160,30 @@ void NoticeClient::handle(const QJsonObject& value) {
         const auto data = value.value("data").toObject();
         const auto profile = data.value("account").toObject();
         const auto token = data.value("session_token").toString();
+        const auto encodedRecoveryKey = data.value("creation_recovery_key").toString().toLatin1();
+        const auto recoveryKey = QByteArray::fromHex(encodedRecoveryKey);
         const double seconds = data.value("expires_in_seconds").toDouble();
         if (token.size() != 43 || (profile.value("role") != "admin" && profile.value("role") != "player") ||
-            seconds <= 0 || seconds > 1800) {
+            seconds <= 0 || seconds > 1800 ||
+            (data.contains("creation_recovery_key") && (profile.value("role") != "admin" ||
+              recoveryKey.size() != 32 || recoveryKey.toHex() != encodedRecoveryKey))) {
             emit transportError(QStringLiteral("登录响应格式错误")); socket_.abort(); return;
         }
         token_ = token;
+        creationRecoveryKey_ = recoveryKey;
         account_ = profile;
         expires_.start(static_cast<int>(seconds * 1000));
         emit authenticated(account_);
-        // The raw login response contains a bearer secret; consumers only receive the public profile.
+        // The raw login reply carries secrets that are not part of the public account profile.
         return;
     }
     const QString code = value.value("code").toString();
-    if (pending.op != "login" && (code == "AUTH_REQUIRED" || code == "AUTH_INVALID" || code == "AUTH_EXPIRED")) {
-        clearSession(QStringLiteral("会话失效，请重新登录"));
+    if (isAuthenticated() && code == "AUTH_EXPIRED") {
+        clearSession(SessionEnd::Expired, QStringLiteral("登录已过期，请重新登录"));
+        return;
+    }
+    if (isAuthenticated() && (code == "AUTH_REQUIRED" || code == "AUTH_INVALID")) {
+        clearSession(SessionEnd::Invalidated, QStringLiteral("会话失效，请重新登录"));
         return;
     }
     if (pending.quiet) {
@@ -175,9 +192,9 @@ void NoticeClient::handle(const QJsonObject& value) {
     }
     emit response(pending.op, value);
     if (pending.op == "change_password" && value.value("ok").toBool())
-        clearSession(QStringLiteral("密码已修改，请使用新密码重新登录"));
+        clearSession(SessionEnd::PasswordChanged, QStringLiteral("密码已修改，请使用新密码重新登录"));
     if (pending.op == "change_username" && value.value("ok").toBool())
-        clearSession(QStringLiteral("账号已修改，请使用新账号重新登录"));
+        clearSession(SessionEnd::UsernameChanged, QStringLiteral("账号已修改，请使用新账号重新登录"));
 }
 
 }  // namespace gamenotify::client

@@ -1,7 +1,6 @@
 """Real MySQL/TCP authorization checks, using isolated QA accounts and players."""
 import json
 import os
-import re
 import secrets
 import socket
 import subprocess
@@ -70,9 +69,8 @@ def main():
     notices = []
     created_players = []
     created_accounts = []
-    native_request_id = None
     before_ids = set(support.sql(env, "SELECT id FROM notices"))
-    server = expiry_server = unavailable_server = None
+    server = expiry_server = None
     try:
         for index, player_id in enumerate(player_ids):
             support.sql(env, "INSERT INTO players(id,display_name) VALUES (" + player_id + "," +
@@ -197,25 +195,6 @@ def main():
             support.login(player1, names[0], passwords[0], "player")
             assert exchange(player1, "list_my_inbox")["ok"]
             passed("disable, enable and password reset invalidate prior sessions")
-            native_env = env.copy()
-            native_request_id = str(uuid.uuid4())
-            native_env.update(QT_QPA_PLATFORM="offscreen", GAMENOTIFY_TEST_PLAYER_USERNAME=names[0],
-                              GAMENOTIFY_TEST_PLAYER_PASSWORD=passwords[0], GAMENOTIFY_TEST_PLAYER_ID=player_ids[0],
-                              GAMENOTIFY_TEST_NOTICE_REQUEST_ID=native_request_id)
-            try:
-                native = subprocess.run([str(support.BUILD / "gamenotify_desktop_auth_test.exe"), str(port)], cwd=ROOT, env=native_env,
-                                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=40)
-                native_output = native.stdout
-            except subprocess.TimeoutExpired as error:
-                native_output = error.stdout or b""
-                if isinstance(native_output, bytes): native_output = native_output.decode("utf-8", "replace")
-                notices.extend(re.findall(r"CREATED_NOTICE ([1-9][0-9]*)", native_output))
-                raise AssertionError("native authentication test timed out") from None
-            notices.extend(re.findall(r"CREATED_NOTICE ([1-9][0-9]*)", native_output))
-            assert native.returncode == 0, ("native auth test failed; exit code " + str(native.returncode) +
-                                          "; progress: " + native_output.strip() + "; " + native.stderr.strip())
-            assert "PASS native login controls" in native_output
-            passed("real Qt login controls, admin delivery, player reading and private-data clearing")
         with support.peer_at(port, authenticate=False) as pending:
             first = support.request("login", {"username": admin_name, "password": admin_password})
             logout = support.request("logout")
@@ -237,14 +216,21 @@ def main():
             time.sleep(2.1)
             expect_code(exchange(expired, "list_my_inbox"), "AUTH_EXPIRED")
         stop(expiry_server); expiry_server = None
-        unavailable_env = env.copy(); unavailable_env["GAMENOTIFY_DB_PORT"] = str(free_port())
-        unavailable_port = free_port(); unavailable_server = launch(unavailable_env, unavailable_port)
-        with support.peer_at(unavailable_port, authenticate=False) as unavailable:
-            result = support.exchange_raw(unavailable, support.request("login", {"username": admin_name, "password": admin_password}))
-            expect_code(result, "DATABASE_ERROR")
-            assert result["message"] == "database operation failed" and "data" not in result
-        stop(unavailable_server); unavailable_server = None
-        passed("real expiration and database-unavailable login feedback")
+        passed("real session expiration keeps operation unauthorized")
+        with socket.socket() as absent_database:
+            absent_database.bind(("127.0.0.1", 0))
+            unavailable_env = env.copy()
+            unavailable_env.update(GAMENOTIFY_DB_HOST="127.0.0.1",
+                                   GAMENOTIFY_DB_PORT=str(absent_database.getsockname()[1]))
+            failed_start = subprocess.run(
+                [str(support.BUILD / "gamenotify_server.exe"), str(free_port())],
+                cwd=ROOT, env=unavailable_env, capture_output=True, timeout=12,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+        assert failed_start.returncode == 20, "unavailable database did not cause a connection failure"
+        assert b"Cannot connect to the application database" in failed_start.stderr, "missing startup diagnosis"
+        assert b"GameNotify listening" not in failed_start.stdout, "service announced readiness without its database"
+        passed("unavailable database refuses startup before accepting clients")
         with support.peer_at(port) as previous:
             prior_token = previous.session_token
         stop(server); server = launch(env, port)
@@ -253,11 +239,7 @@ def main():
             expect_code(support.exchange_raw(restarted, invalid), "AUTH_REQUIRED")
         passed("server restart does not restore old session tokens")
     finally:
-        stop(unavailable_server); stop(expiry_server); stop(server)
-        # The process can fail after MySQL commits but before its stdout is read.
-        # Recover only this run's preassigned creation UUID for cleanup.
-        if native_request_id:
-            notices.extend(support.sql(env, "SELECT id FROM notices WHERE request_id=" + support.sql_string(native_request_id)))
+        stop(expiry_server); stop(server)
         if notices:
             ids = ",".join(notices)
             support.sql(env, "START TRANSACTION; DELETE FROM notice_events WHERE notice_id IN (" + ids +

@@ -52,7 +52,10 @@ int main(int argc, char** argv) {
         QObject::connect(&client, &gamenotify::client::NoticeClient::authenticated, [&](const QJsonObject& profile) {
             expect(!profile.contains("session_token"), "token exposed in profile signal"); ++logins;
         });
-        QObject::connect(&client, &gamenotify::client::NoticeClient::sessionEnded, [&](const QString&) { ++endings; });
+        using gamenotify::client::SessionEnd;
+        SessionEnd lastEnd = SessionEnd::Connecting;
+        QObject::connect(&client, &gamenotify::client::NoticeClient::sessionEnded,
+                         [&](SessionEnd reason) { lastEnd = reason; ++endings; });
         QObject::connect(&client, &gamenotify::client::NoticeClient::response, [&](const QString&, const QJsonObject& response) {
             responses.append(response);
         });
@@ -70,7 +73,8 @@ int main(int argc, char** argv) {
         wait([&] { return requests.size() == 2; });
         const auto oldRequest = requests[1];
         client.logout();
-        expect(!client.isAuthenticated() && client.account().isEmpty(), "logout did not immediately clear account");
+        expect(!client.isAuthenticated() && client.account().isEmpty() && lastEnd == SessionEnd::LoggedOut,
+               "logout did not immediately clear account or report the correct cause");
         expect(client.login("player", "public unit fixture"), "second login was not sent");
         wait([&] { return requests.size() == 4; });
         reply(requests[3], loginData("player", 'b'));
@@ -89,7 +93,8 @@ int main(int argc, char** argv) {
         wait([&] { return requests.size() == 6; });
         reply(requests[5], {}, "AUTH_INVALID");
         wait([&] { return !client.isAuthenticated(); });
-        expect(client.account().isEmpty() && responses.size() == 1, "invalid session exposed stale data");
+        expect(client.account().isEmpty() && responses.size() == 1 && lastEnd == SessionEnd::Invalidated,
+               "invalid session exposed stale data or had the wrong cause");
         std::cout << "PASS login profile, guest gate, immediate logout, reused-ID late reply isolation and invalid session\n";
         const int before = requests.size();
         expect(client.login("player", "public unit fixture"), "expiry login not sent");
@@ -98,14 +103,20 @@ int main(int argc, char** argv) {
         wait([&] { return logins == 3; });
         const auto expiryPeer=peer;
         wait([&] { return !client.isAuthenticated(); });
-        expect(client.account().isEmpty() && endings >= 4 && client.isConnected() && peer==expiryPeer, "expiry lost the healthy connection or retained private data");
+        expect(client.account().isEmpty() && lastEnd == SessionEnd::Expired && endings >= 4 &&
+               client.isConnected() && peer==expiryPeer, "expiry lost the healthy connection or retained private data");
         const int afterExpiry=requests.size();
         expect(client.login("player", "public unit fixture"), "login after expiry was not sent");
         wait([&] { return requests.size()==afterExpiry+1; });
         reply(requests.last(),loginData("player",'d'));
         wait([&] { return logins==4; });
         expect(peer==expiryPeer && client.isAuthenticated(), "re-login after expiry replaced the TCP connection");
-        std::cout << "PASS local expiry clears private data and permits re-login on the same healthy connection\n";
+        expect(!client.request("whoami").isEmpty(), "server expiry probe was not sent");
+        wait([&] { return requests.size() == afterExpiry + 2; });
+        reply(requests.last(), {}, "AUTH_EXPIRED");
+        wait([&] { return !client.isAuthenticated(); });
+        expect(lastEnd == SessionEnd::Expired && client.isConnected(), "server expiry did not preserve the connection");
+        std::cout << "PASS client and server expiry clear private data on the healthy connection\n";
         return 0;
     } catch (const std::exception& e) { std::cerr << "FAIL client " << e.what() << '\n'; return 1; }
 }

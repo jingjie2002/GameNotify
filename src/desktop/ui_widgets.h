@@ -6,9 +6,10 @@
 #include <QPointer>
 #include <QParallelAnimationGroup>
 #include <QLabel>
+#include <QJsonArray>
 
 namespace gamenotify::desktop {
-QIcon strokeIcon(const QString& name, QColor color = QColor("#7b8ca8"));
+QIcon strokeIcon(const QString& name, QColor color = QColor("#576f69"), int size = 24);
 class WrappedLabel : public QLabel {
 public:
     explicit WrappedLabel(const QString& text = {}, QWidget* parent = nullptr);
@@ -34,4 +35,6 @@ public:
 };
 QString statusText(const QString& status);
 QString localDate(const QString& utc);
+QString noticeTimeline(const QJsonArray& events);
+QString noticeErrorText(const QString& error);
 } // namespace gamenotify::desktop

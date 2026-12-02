@@ -2,11 +2,13 @@
 
 #include <QColor>
 #include <QImage>
+#include <QPalette>
 #include <QSettings>
 #include <QWidget>
 #include <QTimer>
 #include <QDateTime>
 #include <memory>
+#include <optional>
 
 namespace gamenotify::desktop {
 
@@ -38,12 +40,13 @@ private:
 
 bool systemDark();
 bool systemAnimations();
+std::optional<QPalette> systemContrastPalette();
 QImage blurImage(const QImage& input, int radius);
 
 class BackgroundSurface : public QWidget {
 public:
     explicit BackgroundSurface(QWidget* parent = nullptr);
-    void setAppearance(const Appearance& appearance, bool dark, const QString& imagePath = {});
+    void setAppearance(const Appearance& appearance, bool dark, const QString& imagePath = {}, bool highContrast = false);
     const Appearance& appearance() const { return appearance_; }
     bool dark() const { return dark_; }
     bool backgroundAvailable() const { return !original_.isNull(); }
@@ -56,6 +59,7 @@ private:
     void rebuild();
     Appearance appearance_;
     bool dark_ = false;
+    bool highContrast_ = false;
     QImage original_, background_, blurred_;
     QString path_;
     QDateTime loadedModified_;

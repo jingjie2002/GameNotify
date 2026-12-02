@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "local-config" / "db.json"
 BUILD = Path(os.environ.get("GAMENOTIFY_BUILD_DIR", str(ROOT / "build-ninja")))
 SERVER = BUILD / "gamenotify_server.exe"
-DESKTOP_TEST = BUILD / "gamenotify_desktop_flow_test.exe"
 
 
 def frame(value):
@@ -66,8 +65,8 @@ def expect_protocol_error(port, wire):
 
 
 def main():
-    if not CONFIG.is_file() or not SERVER.is_file() or not DESKTOP_TEST.is_file():
-        raise SystemExit("Create local-config/db.json and build the server and desktop test targets first.")
+    if not CONFIG.is_file() or not SERVER.is_file():
+        raise SystemExit("Create local-config/db.json and build the server target first.")
     config = json.loads(CONFIG.read_text(encoding="utf-8-sig"))
     if not config.get("db_user") or config.get("db_password") == "REPLACE_LOCALLY":
         raise SystemExit("Configure the dedicated database account in local-config/db.json.")
@@ -172,15 +171,6 @@ def main():
         expect_protocol_error(port, b"\x00\x00\x00\x00")
         expect_protocol_error(port, struct.pack("!I", 1024 * 1024 + 1))
         print("PASS malformed JSON, zero-length and oversized frames close the connection")
-
-        desktop_env = env.copy()
-        desktop_env["QT_QPA_PLATFORM"] = os.environ.get("GAMENOTIFY_QPA_PLATFORM", "offscreen")
-        desktop = subprocess.run(
-            [str(DESKTOP_TEST), str(port)], cwd=ROOT, env=desktop_env,
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=45,
-        )
-        assert desktop.returncode == 0, f"desktop exit={desktop.returncode}\n{desktop.stdout}{desktop.stderr}"
-        print(desktop.stdout.strip())
 
         with new_peer(port) as peer:
             due_at = (datetime.now(timezone.utc) - timedelta(seconds=30)).isoformat(

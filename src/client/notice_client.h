@@ -2,6 +2,7 @@
 
 #include "protocol/frame.h"
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QJsonObject>
 #include <QObject>
@@ -9,6 +10,18 @@
 #include <QTimer>
 
 namespace gamenotify::client {
+
+enum class SessionEnd {
+    Connecting,
+    LoginStarted,
+    LoginTimedOut,
+    Disconnected,
+    Expired,
+    Invalidated,
+    LoggedOut,
+    PasswordChanged,
+    UsernameChanged
+};
 
 class NoticeClient : public QObject {
     Q_OBJECT
@@ -26,24 +39,27 @@ public:
     bool isConnected() const { return socket_.state() == QAbstractSocket::ConnectedState; }
     bool isAuthenticated() const { return !token_.isEmpty(); }
     QJsonObject account() const { return account_; }
+    const QByteArray& creationRecoveryKey() const { return creationRecoveryKey_; }
 signals:
     void connected();
     void disconnected();
     void authenticated(const QJsonObject& account);
-    void sessionEnded(const QString& reason);
+    void sessionEnded(SessionEnd reason, const QString& message);
     void response(const QString& op, const QJsonObject& value);
     void transportError(const QString& message);
 private:
     struct Pending { QString op; quint64 generation; qint64 deadline; bool quiet; };
     QString send(const QString& op, const QJsonObject& data, const QString& id, const QString& token, bool quiet = false);
-    void clearSession(const QString& reason);
+    void clearSession(SessionEnd reason, const QString& message);
     void readResponses();
     void handle(const QJsonObject& value);
     QTcpSocket socket_;
     protocol::FrameDecoder decoder_;
     QHash<QString, Pending> pending_;
+    QElapsedTimer clock_;
     quint64 generation_ = 0;
     QString token_;
+    QByteArray creationRecoveryKey_;
     QJsonObject account_;
     QTimer expires_;
     QTimer heartbeat_;
